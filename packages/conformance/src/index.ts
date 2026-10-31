@@ -91,7 +91,8 @@ function serialize(node: Node): string {
       const tag = element.tagName.toLowerCase();
       const attrs = Array.from(element.attributes)
         .map((attr) => [attr.name.toLowerCase(), attr.name === 'style' ? normalizeStyle(element, attr.value) : attr.value] as const)
-        .filter(([name, value]) => !(name === 'style' && value === ''))
+        // xmlns is implied by the parser; some renderers spell it out
+        .filter(([name, value]) => !(name === 'style' && value === '') && name !== 'xmlns')
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([name, value]) => (value === '' && BOOLEAN.has(name) ? ` ${name}` : ` ${name}="${escape(value)}"`))
         .join('');

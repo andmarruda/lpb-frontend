@@ -1,0 +1,19 @@
+// @vitest-environment node
+import { render } from 'svelte/server';
+import { JSDOM } from 'jsdom';
+import { describe, expect, it } from 'vitest';
+import { expectedHtml, normalizeHtml, pageFixture } from '@lpb/conformance';
+import LpbPage from '../src/lib/LpbPage.svelte';
+
+describe('@lpb/svelte server rendering', () => {
+  it('renders the reference page on the server', () => {
+    const { body } = render(LpbPage, { props: { payload: pageFixture } });
+    const { window } = new JSDOM('');
+    (globalThis as any).document = window.document;
+    try {
+      expect(normalizeHtml(body.replace(/<style[^>]*>.*?<\/style>/s, ''))).toBe(normalizeHtml(expectedHtml(pageFixture)));
+    } finally {
+      delete (globalThis as any).document;
+    }
+  });
+});
