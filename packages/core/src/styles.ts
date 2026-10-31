@@ -1,0 +1,53 @@
+/**
+ * Style variants to scoped CSS: one class per node (lpb-n-{id}), media
+ * queries per breakpoint (max-width), state selectors and design tokens as
+ * CSS variables (var(--lpb-{token})).
+ */
+import { DEFAULT_BREAKPOINTS, type Block, type Breakpoints, type CssValue, type StyleVariant } from './types.js';
+
+export function nodeClass(id: string): string {
+  return `lpb-n-${id.toLowerCase()}`;
+}
+
+export function cssValue(value: CssValue): string {
+  if (typeof value === 'object' && value !== null && '$var' in value) return `var(--lpb-${value.$var})`;
+  return String(value);
+}
+
+/** CSS of one node's variants. */
+export function variantsCss(id: string, variants: StyleVariant[], breakpoints: Breakpoints = DEFAULT_BREAKPOINTS): string {
+  const selector = `.${nodeClass(id)}`;
+  const rules: Array<{ width: number | null; css: string }> = [];
+
+  for (const variant of variants) {
+    const declarations = Object.entries(variant.props ?? {})
+      .filter(([property]) => /^(?:--|-)?[a-z][a-z0-9-]*$/.test(property))
+      .map(([property, value]) => `${property}:${sanitizeValue(cssValue(value))}`)
+      .join(';');
+    if (declarations === '') continue;
+
+    const state = variant.state ? `:${variant.state}` : '';
+    const width = variant.breakpoint ? (breakpoints[variant.breakpoint] ?? null) : null;
+    rules.push({ width, css: `${selector}${state}{${declarations}}` });
+  }
+
+  // Base rules first, then narrower breakpoints last so they win
+  rules.sort((a, b) => (a.width === null ? -1 : b.width === null ? 1 : b.width - a.width));
+  return rules.map(({ width, css }) => (width === null ? css : `@media (max-width:${width}px){${css}}`)).join('');
+}
+
+/** CSS of every block and widget of a tree. */
+export function treeCss(blocks: Block[], breakpoints: Breakpoints = DEFAULT_BREAKPOINTS): string {
+  let css = '';
+  for (const block of blocks) {
+    css += variantsCss(block.id, block.styles ?? [], breakpoints);
+    for (const widget of block.widgets ?? []) css += variantsCss(widget.id, widget.styles ?? [], breakpoints);
+    css += treeCss(block.children ?? [], breakpoints);
+  }
+  return css;
+}
+
+// Values are validated by Laravel; this guards stylesheets built from unvalidated trees too
+function sanitizeValue(value: string): string {
+  return value.replace(/[;{}<>\\]|\/\*/g, '');
+}

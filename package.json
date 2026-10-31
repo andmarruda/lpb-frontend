@@ -1,0 +1,26 @@
+{
+  "name": "lpb-frontend",
+  "private": true,
+  "description": "Frontend packages of Laravel Page Builder: shared core, renderers for React, Vue, Svelte and Angular, and conformance fixtures",
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/conformance",
+    "packages/react",
+    "packages/vue",
+    "packages/svelte",
+    "packages/angular"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

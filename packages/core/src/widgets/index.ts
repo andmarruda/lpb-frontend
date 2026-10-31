@@ -1,0 +1,20 @@
+import { accordion, alert, anchor, audio, blockquote, button, codeHighlight, counter, divider, heading, html, iconBox, iconList, iconWidget, image, imageBox, map, progressBar, socialIcons, spacer, starRating, tabs, testimonial, text, video } from './basic.js';
+import type { WidgetRenderer } from './context.js';
+import { form } from './forms.js';
+import { animatedHeadline, callToAction, countdown, flipBox, priceList, priceTable, shareButtons } from './marketing.js';
+import { gallery, hotspot, imageCarousel, slides, testimonialCarousel } from './media.js';
+import { navMenu, tableOfContents } from './navigation.js';
+
+/** Renderers of the built-in widget library, by widget name. */
+export const builtInWidgets: Record<string, WidgetRenderer> = {
+  heading, text, image, button, divider, spacer, icon: iconWidget, video, audio, html, map, alert,
+  'star-rating': starRating, counter, 'progress-bar': progressBar, 'icon-box': iconBox, 'image-box': imageBox,
+  'icon-list': iconList, testimonial, tabs, accordion, 'social-icons': socialIcons, gallery,
+  'image-carousel': imageCarousel, anchor, 'call-to-action': callToAction, 'price-table': priceTable,
+  'price-list': priceList, 'flip-box': flipBox, countdown, 'animated-headline': animatedHeadline, blockquote,
+  'share-buttons': shareButtons, 'nav-menu': navMenu, slides, 'testimonial-carousel': testimonialCarousel,
+  'table-of-contents': tableOfContents, form, 'code-highlight': codeHighlight, hotspot,
+};
+
+export { createContext, type RenderOptions, type WidgetContext, type WidgetRenderer } from './context.js';
+export { videoEmbedUrl, formatNumber } from './basic.js';
