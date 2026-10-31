@@ -90,7 +90,7 @@ function serialize(node: Node): string {
       const element = child as Element;
       const tag = element.tagName.toLowerCase();
       const attrs = Array.from(element.attributes)
-        .map((attr) => [attr.name.toLowerCase(), attr.name === 'style' ? normalizeStyle(attr.value) : attr.value] as const)
+        .map((attr) => [attr.name.toLowerCase(), attr.name === 'style' ? normalizeStyle(element, attr.value) : attr.value] as const)
         .filter(([name, value]) => !(name === 'style' && value === ''))
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([name, value]) => (value === '' && BOOLEAN.has(name) ? ` ${name}` : ` ${name}="${escape(value)}"`))
@@ -105,8 +105,10 @@ function serialize(node: Node): string {
 const BOOLEAN = new Set(['hidden', 'open', 'disabled', 'required', 'controls', 'autoplay', 'muted', 'loop', 'playsinline', 'allowfullscreen', 'novalidate', 'checked', 'selected', 'readonly', 'multiple']);
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr', 'path']);
 
-function normalizeStyle(style: string): string {
-  return style.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+// Through the CSSOM, so colours and spacing are spelled alike whichever way the style was set
+function normalizeStyle(element: Element, style: string): string {
+  const css = (element as HTMLElement).style?.cssText || style;
+  return css.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
     const at = d.indexOf(':');
     return `${d.slice(0, at).trim().toLowerCase()}:${d.slice(at + 1).trim()}`;
   }).join(';');
