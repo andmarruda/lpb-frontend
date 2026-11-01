@@ -52,3 +52,60 @@ npm run build
 npm test
 node scripts/sync-fixtures.mjs   # after updating fixtures/widgets.json
 ```
+
+## Usage
+
+```bash
+npm install @lpb/core @lpb/react     # or @lpb/vue, @lpb/svelte, @lpb/angular
+```
+
+```tsx
+import '@lpb/core/styles.css';
+import { readEmbeddedPayload } from '@lpb/core';
+import { LpbPage } from '@lpb/react';
+
+// View flow: the Blade shell embeds the payload with @lpbPayload
+createRoot(document.getElementById('lpb-app')!).render(
+  <LpbPage payload={readEmbeddedPayload()} components={{ hero: MyHero }} />,
+);
+```
+
+- **Inertia**: point `laravel-page-builder.inertia.component` at a page that
+  renders `InertiaPage` (React, Vue, Svelte).
+- **External frontends** (Next, Nuxt, SvelteKit, Angular SSR): fetch with
+  `new LpbClient({ baseUrl }).page(slug)` and revalidate on the package's
+  signed webhooks.
+- **Custom widgets**: define them in Laravel (`php artisan lpb:make-widget`)
+  and pass a component for their name; components receive `config` and
+  `instance`. A component with the name of a built-in widget replaces it.
+- **Editors**: `TreeStore` (commands, undo/redo, dirty state) and
+  `LpbClient` (save with conflict and validation errors, publish, revisions,
+  rollback, restore, preview) are the building blocks; `<LpbPage static>`
+  renders the canvas without behaviours.
+
+## Security
+
+- Text is escaped by every renderer; rich text goes through an allowlist
+  sanitiser (tags, attributes and URL schemes) on the server and in the
+  browser; links and media URLs must use http(s), mailto, tel or relative
+  URLs.
+- The `html` widget renders raw HTML by design: give it only to trusted
+  editors (or replace it with a component of your own).
+- Style values cannot escape their declaration; Laravel validates them
+  before they are stored.
+- The end-to-end suite stores script payloads in every text field and checks
+  that no renderer runs them.
+
+## End-to-end tests
+
+`e2e/run.sh` builds one bundle per framework, builds a demo Laravel
+application (Docker) from the sibling `lpb` repository with seeded pages
+(a landing page and a page with every widget), and runs Playwright against
+it: every widget in every framework, the interactive behaviours, the
+delivery and editor APIs (save, conflict, validation, publish, preview,
+rollback) and the XSS checks.
+
+```bash
+npx playwright install chromium
+LPB_PATH=../lpb e2e/run.sh
+```
