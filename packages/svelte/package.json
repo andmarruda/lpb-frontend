@@ -2,9 +2,29 @@
   "name": "@lpb/svelte",
   "version": "0.0.1",
   "description": "Svelte 5 renderer of Laravel Page Builder pages",
+  "keywords": [
+    "laravel",
+    "page-builder",
+    "lpb",
+    "cms",
+    "svelte",
+    "sveltekit",
+    "inertia"
+  ],
+  "license": "MIT",
+  "author": "Anderson Arruda",
+  "homepage": "https://github.com/andmarruda/lpb-frontend/tree/main/packages/svelte#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andmarruda/lpb-frontend.git",
+    "directory": "packages/svelte"
+  },
+  "bugs": {
+    "url": "https://github.com/andmarruda/lpb-frontend/issues"
+  },
   "type": "module",
-  "svelte": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "svelte": "./dist/index.js",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -20,6 +40,12 @@
     "typecheck": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run"
   },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "@lpb/core": "0.0.1"
   },
@@ -33,6 +59,5 @@
     "@types/jsdom": "^30.0.0",
     "svelte": "^5.57.3",
     "svelte-check": "^4.7.7"
-  },
-  "license": "MIT"
+  }
 }

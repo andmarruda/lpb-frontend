@@ -53,6 +53,14 @@ npm test
 node scripts/sync-fixtures.mjs   # after updating fixtures/widgets.json
 ```
 
+## Publishing
+
+All packages share one version. `scripts/publish.sh --dry-run` builds,
+tests and shows what each package would publish; `scripts/publish.sh`
+publishes them to npm in dependency order (needs `npm login` with access to
+the `@lpb` scope). `@lpb/angular` is published from its ng-packagr output,
+`packages/angular/dist`.
+
 ## Usage
 
 ```bash

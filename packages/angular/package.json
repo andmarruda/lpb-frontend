@@ -2,11 +2,33 @@
   "name": "@lpb/angular",
   "version": "0.0.1",
   "description": "Angular renderer of Laravel Page Builder pages",
+  "keywords": [
+    "laravel",
+    "page-builder",
+    "lpb",
+    "cms",
+    "angular"
+  ],
+  "license": "MIT",
+  "author": "Anderson Arruda",
+  "homepage": "https://github.com/andmarruda/lpb-frontend/tree/main/packages/angular#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andmarruda/lpb-frontend.git",
+    "directory": "packages/angular"
+  },
+  "bugs": {
+    "url": "https://github.com/andmarruda/lpb-frontend/issues"
+  },
   "type": "module",
   "scripts": {
     "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "node -e \"if (!require('fs').existsSync('fesm2022')) { console.error('Publish the built package: npm publish packages/angular/dist'); process.exit(1) }\""
+  },
+  "engines": {
+    "node": ">=18"
   },
   "dependencies": {
     "@lpb/core": "0.0.1",
@@ -26,5 +48,7 @@
     "ng-packagr": "^20.3.2",
     "rxjs": "^7.8.2"
   },
-  "license": "MIT"
+  "publishConfig": {
+    "access": "public"
+  }
 }

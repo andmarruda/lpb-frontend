@@ -2,6 +2,25 @@
   "name": "@lpb/react",
   "version": "0.0.1",
   "description": "React renderer of Laravel Page Builder pages",
+  "keywords": [
+    "laravel",
+    "page-builder",
+    "lpb",
+    "cms",
+    "react",
+    "inertia"
+  ],
+  "license": "MIT",
+  "author": "Anderson Arruda",
+  "homepage": "https://github.com/andmarruda/lpb-frontend/tree/main/packages/react#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andmarruda/lpb-frontend.git",
+    "directory": "packages/react"
+  },
+  "bugs": {
+    "url": "https://github.com/andmarruda/lpb-frontend/issues"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -19,6 +38,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "@lpb/core": "0.0.1"
   },
@@ -32,6 +57,5 @@
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
-  },
-  "license": "MIT"
+  }
 }

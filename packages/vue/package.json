@@ -2,6 +2,25 @@
   "name": "@lpb/vue",
   "version": "0.0.1",
   "description": "Vue 3 renderer of Laravel Page Builder pages",
+  "keywords": [
+    "laravel",
+    "page-builder",
+    "lpb",
+    "cms",
+    "vue",
+    "inertia"
+  ],
+  "license": "MIT",
+  "author": "Anderson Arruda",
+  "homepage": "https://github.com/andmarruda/lpb-frontend/tree/main/packages/vue#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andmarruda/lpb-frontend.git",
+    "directory": "packages/vue"
+  },
+  "bugs": {
+    "url": "https://github.com/andmarruda/lpb-frontend/issues"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -19,6 +38,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "@lpb/core": "0.0.1"
   },
@@ -28,6 +53,5 @@
   "devDependencies": {
     "@lpb/conformance": "0.0.1",
     "vue": "^3.5.0"
-  },
-  "license": "MIT"
+  }
 }

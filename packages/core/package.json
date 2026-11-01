@@ -1,7 +1,27 @@
 {
   "name": "@lpb/core",
   "version": "0.0.1",
-  "description": "Framework-agnostic core of Laravel Page Builder: canonical tree types, built-in widget library, styles, sanitising, behaviours, editor store and API client",
+  "description": "Framework-agnostic core of Laravel Page Builder: page tree types, 48 built-in widgets, sanitiser, styles, behaviours, editor store and API client",
+  "keywords": [
+    "laravel",
+    "page-builder",
+    "lpb",
+    "cms",
+    "core",
+    "widgets",
+    "sanitizer"
+  ],
+  "license": "MIT",
+  "author": "Anderson Arruda",
+  "homepage": "https://github.com/andmarruda/lpb-frontend/tree/main/packages/core#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andmarruda/lpb-frontend.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/andmarruda/lpb-frontend/issues"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -24,5 +44,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
-  "license": "MIT"
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  }
 }
