@@ -1,6 +1,6 @@
 {
   "name": "@lpb/conformance",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "description": "Shared fixtures and expected HTML that every Laravel Page Builder renderer must match",
   "type": "module",
   "main": "./dist/index.js",
@@ -12,6 +12,6 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
-  "dependencies": { "@lpb/core": "0.1.0" },
+  "dependencies": { "@lpb/core": "0.0.1" },
   "license": "MIT"
 }

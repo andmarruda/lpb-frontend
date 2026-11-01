@@ -1,6 +1,6 @@
 {
   "name": "@lpb/core",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "description": "Framework-agnostic core of Laravel Page Builder: canonical tree types, built-in widget library, styles, sanitising, behaviours, editor store and API client",
   "type": "module",
   "main": "./dist/index.js",

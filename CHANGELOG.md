@@ -4,11 +4,11 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/).
 
-## [0.1.0-beta.1] "Kessel Run" — 2026-11-01
+## [0.0.1] "Kessel Run" — 2026-11-01
 
-First open beta of the frontend packages; the `@lpb` npm scope is
+First release of the frontend packages, an open beta; the `@lpb` npm scope is
 provisional. Full description:
-[docs/releases/0.1.0-beta.1-kessel-run.md](docs/releases/0.1.0-beta.1-kessel-run.md).
+[docs/releases/0.0.1-kessel-run.md](docs/releases/0.0.1-kessel-run.md).
 
 ### Added
 
@@ -56,4 +56,4 @@ provisional. Full description:
 ### Not yet included
 - The visual editor UI; `TreeStore` and `LpbClient` are its building blocks.
 
-[0.1.0-beta.1]: https://github.com/andmarruda/lpb-frontend/releases/tag/v0.1.0-beta.1
+[0.0.1]: https://github.com/andmarruda/lpb-frontend/releases/tag/v0.0.1
