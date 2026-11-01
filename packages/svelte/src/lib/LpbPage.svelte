@@ -20,7 +20,8 @@
 
   let root: HTMLElement | undefined = $state();
   const nodes = $derived(renderBlocks(payload?.blocks ?? [], { components: Object.keys(components), renderers, resolveMedia, apiBase }));
-  // treeCss strips characters that could close the style element
+  // treeCss output cannot contain markup: values are stripped of < > and
+  // selectors are built only from known states and [a-z0-9] node ids
   const style = $derived(payload ? `<style data-lpb-styles="">${treeCss(payload.blocks ?? [], breakpoints)}</style>` : '');
 
   $effect(() => {

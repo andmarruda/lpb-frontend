@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.1.0-beta.1 (unreleased)
+## 0.1.0-beta.1 "Kessel Run" (unreleased)
 
 First open beta of the frontend packages (`@lpb` scope provisional).
 
-- `@lpb/core`: canonical tree types, the 40 built-in widgets as
+- `@lpb/core`: canonical tree types, the 48 built-in widgets as
   framework-neutral virtual nodes, allowlist sanitiser, scoped CSS from node
   styles, shared behaviours (tabs, accordion, carousel, countdown, counter,
   lightbox, form, nav menu, table of contents, share), editor `TreeStore`

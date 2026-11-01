@@ -54,7 +54,7 @@ export class TreeStore {
   }
 
   insertBlock(parentId: string | null, index: number, type: BlockType = 'flex', styles: StyleVariant[] = []): string {
-    const block: Block = { id: ulid(), type, styles, widgets: [], children: [] };
+    const block: Block = { id: ulid(), type, styles: clone(styles), widgets: [], children: [] };
     this.change((tree) => {
       const siblings = parentId === null ? tree.blocks : blockIn(tree, parentId).children;
       siblings.splice(clampIndex(index, siblings.length), 0, block);
@@ -63,7 +63,7 @@ export class TreeStore {
   }
 
   insertWidget(blockId: string, index: number, widget: string, config: Record<string, unknown> = {}, schemaVersion = 1): string {
-    const instance: WidgetInstance = { id: ulid(), widget, schema_version: schemaVersion, config, styles: [] };
+    const instance: WidgetInstance = { id: ulid(), widget, schema_version: schemaVersion, config: clone(config), styles: [] };
     this.change((tree) => {
       const widgets = blockIn(tree, blockId).widgets;
       widgets.splice(clampIndex(index, widgets.length), 0, instance);
@@ -97,8 +97,8 @@ export class TreeStore {
   update(id: string, patch: { config?: Record<string, unknown>; styles?: StyleVariant[]; type?: BlockType }): void {
     this.change((tree) => {
       const ref = findIn(tree.blocks, id, null) ?? missing(id);
-      if (patch.styles) ref.node.styles = patch.styles;
-      if (ref.kind === 'widget' && patch.config) ref.node.config = patch.config;
+      if (patch.styles) ref.node.styles = clone(patch.styles);
+      if (ref.kind === 'widget' && patch.config) ref.node.config = clone(patch.config);
       if (ref.kind === 'block' && patch.type) ref.node.type = patch.type;
     });
   }
@@ -149,6 +149,9 @@ export class TreeStore {
   markSaved(tree: WorkingTree): void {
     this.current = clone(tree);
     this.saved = JSON.stringify(this.current.blocks);
+    // Undo/redo restore content, not the server's version: the next save
+    // must send the version just stored, or it would conflict with itself
+    for (const snapshot of [...this.past, ...this.future]) snapshot.tree_version = this.current.tree_version;
     this.emit();
   }
 

@@ -16,6 +16,15 @@ describe('styles', () => {
     expect(variantsCss('a', [{ breakpoint: null, state: null, props: {} }])).toBe('');
   });
 
+  it('never writes unknown states or unsafe ids into selectors', () => {
+    const css = variantsCss('a}</style><img src=x onerror=alert(1)>', [
+      { breakpoint: null, state: 'hover}</style><img src=x onerror=alert(1)><style>' as any, props: { color: 'red' } },
+      { breakpoint: null, state: 'focus', props: { color: 'blue' } },
+    ]);
+    expect(css).toBe('.lpb-n-astyleimgsrcxonerroralert1:focus{color:blue}');
+    expect(css).not.toContain('<');
+  });
+
   it('collects the css of a whole tree', () => {
     const css = treeCss([{ id: 'B', type: 'flex', styles: [{ breakpoint: null, state: null, props: { gap: '1px' } }], children: [], widgets: [{ id: 'W', widget: 'x', schema_version: 1, config: {}, styles: [{ breakpoint: null, state: null, props: { color: 'red' } }] }] }]);
     expect(css).toBe('.lpb-n-b{gap:1px}.lpb-n-w{color:red}');

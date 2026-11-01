@@ -59,7 +59,7 @@ export const mediaCarousel: WidgetRenderer = (c, ctx) =>
     }
     const media = ctx.media(slide.image);
     return h('figure', null, media?.url ? h('img', { src: media.url, alt: mediaAlt(media), loading: 'lazy' }) : null, slide.caption ? h('figcaption', null, slide.caption) : null);
-  }), c, ctx, 'lpb-media-carousel');
+  }), c, ctx, 'lpb-media-carousel', { per_view: 3, autoplay: false, interval: 5000 });
 
 export const progressTracker: WidgetRenderer = (c) =>
   c.type === 'circular'

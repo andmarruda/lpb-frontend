@@ -30,8 +30,9 @@ export function createContext(instance: WidgetInstance, options: RenderOptions):
     options,
     media(value) {
       if (!value || typeof value !== 'object') return null;
-      if ('$media' in (value as MediaRef)) return options.resolveMedia?.((value as MediaRef).$media) ?? null;
-      return 'url' in (value as Media) ? (value as Media) : null;
+      const media = '$media' in (value as MediaRef) ? options.resolveMedia?.((value as MediaRef).$media) ?? null : 'url' in (value as Media) ? (value as Media) : null;
+      // A media URL lands in href/src attributes: only safe schemes
+      return media ? { ...media, url: safeUrl(media.url) ?? null } : null;
     },
     richText(html, tag = 'div', className = 'lpb-rich-text') {
       return typeof html === 'string' && html !== '' ? rawHtml(tag, { class: className }, sanitizeHtml(html)) : null;

@@ -41,6 +41,9 @@ describe('safeUrl', () => {
     expect(safeUrl('#top')).toBe('#top');
     expect(safeUrl('javascript:alert(1)')).toBeUndefined();
     expect(safeUrl('vbscript:x')).toBeUndefined();
+    expect(safeUrl('//evil.example')).toBeUndefined();
+    expect(safeUrl('/\\evil.example')).toBeUndefined();
+    expect(safeUrl('foo/bar')).toBe('foo/bar');
     expect(safeUrl(undefined)).toBeUndefined();
   });
 });

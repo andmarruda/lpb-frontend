@@ -5,9 +5,12 @@
  */
 import { DEFAULT_BREAKPOINTS, type Block, type Breakpoints, type CssValue, type StyleVariant } from './types.js';
 
+/** Scoped class of a node; only [a-z0-9] survive, so ids cannot alter a selector. */
 export function nodeClass(id: string): string {
-  return `lpb-n-${id.toLowerCase()}`;
+  return `lpb-n-${String(id).toLowerCase().replace(/[^a-z0-9]/g, '')}`;
 }
+
+const STATES = new Set(['hover', 'focus', 'active']);
 
 export function cssValue(value: CssValue): string {
   if (typeof value === 'object' && value !== null && '$var' in value) return `var(--lpb-${value.$var})`;
@@ -26,8 +29,11 @@ export function variantsCss(id: string, variants: StyleVariant[], breakpoints: B
       .join(';');
     if (declarations === '') continue;
 
+    // Unknown states are dropped: they would otherwise be written into the selector
+    if (variant.state && !STATES.has(variant.state)) continue;
     const state = variant.state ? `:${variant.state}` : '';
     const width = variant.breakpoint ? (breakpoints[variant.breakpoint] ?? null) : null;
+    if (width !== null && !Number.isFinite(Number(width))) continue;
     rules.push({ width, css: `${selector}${state}{${declarations}}` });
   }
 

@@ -4,6 +4,7 @@
  * cleanup on unmount). Widgets render meaningful HTML without it.
  */
 import { formatNumber } from './widgets/basic.js';
+import { safeUrl } from './sanitize.js';
 import { escapeHtml } from './vnode.js';
 
 type Cleanup = () => void;
@@ -210,8 +211,9 @@ function tocBehavior(element: HTMLElement): void {
   const items = Array.from(scope.querySelectorAll<HTMLElement>(levels.join(','))).filter((heading) => !element.contains(heading));
   list.innerHTML = items.map((heading) => {
     if (!heading.id) {
-      let id = (heading.textContent ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
-      for (let n = 2; used.has(id) || document.getElementById(id); n++) id = `${id.replace(/-\d+$/, '')}-${n}`;
+      const base = (heading.textContent ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
+      let id = base;
+      for (let n = 2; used.has(id) || document.getElementById(id); n++) id = `${base}-${n}`;
       heading.id = id;
     }
     used.add(heading.id);
@@ -221,6 +223,8 @@ function tocBehavior(element: HTMLElement): void {
 
 function lightboxBehavior(element: HTMLElement): Cleanup {
   const cleanups: Cleanup[] = [];
+  let openDialog: HTMLDialogElement | null = null;
+  cleanups.push(() => openDialog?.remove());
   const links = Array.from(element.querySelectorAll<HTMLAnchorElement>('[data-lpb-lightbox]'));
   links.forEach((link, index) => on(link, 'click', (event: MouseEvent) => {
     event.preventDefault();
@@ -237,7 +241,8 @@ function lightboxBehavior(element: HTMLElement): Cleanup {
     dialog.querySelector('.lpb-lightbox__close')!.addEventListener('click', () => dialog.close());
     dialog.querySelector('.lpb-lightbox__prev')!.addEventListener('click', () => { index = (index - 1 + links.length) % links.length; show(); });
     dialog.querySelector('.lpb-lightbox__next')!.addEventListener('click', () => { index = (index + 1) % links.length; show(); });
-    dialog.addEventListener('close', () => dialog.remove());
+    dialog.addEventListener('close', () => { dialog.remove(); openDialog = null; });
+    openDialog = dialog;
     show();
     document.body.appendChild(dialog);
     dialog.showModal?.();
@@ -260,10 +265,13 @@ function formBehavior(element: HTMLElement): Cleanup {
     const button = form.querySelector<HTMLButtonElement>('[type="submit"]');
     if (button) button.disabled = true;
     try {
-      const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+      // CSRF tokens only ever go to this site, never to a third-party action
+      const sameOrigin = new URL(form.action, window.location.href).origin === window.location.origin;
+      const csrf = sameOrigin ? document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content : undefined;
+      const xsrf = sameOrigin && !csrf ? decodeURIComponent(document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)?.[1] ?? '') : '';
       const response = await fetch(form.action, {
         method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}), ...(xsrf ? { 'X-XSRF-TOKEN': xsrf } : {}) },
         body: JSON.stringify(data),
       });
       if (!response.ok) throw new Error(String(response.status));
@@ -298,7 +306,7 @@ function navMenuBehavior(element: HTMLElement): Cleanup {
   }, cleanups);
 
   const render = (items: MenuItem[]): string => items.map((item) => {
-    const href = /^(?:https?:|mailto:|tel:|\/|#)/i.test(item.url) ? item.url : '#';
+    const href = safeUrl(item.url) ?? '#';
     const current = typeof window !== 'undefined' && href === window.location.pathname ? ' aria-current="page"' : '';
     const target = item.target === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
     const children = item.children?.length ? `<ul class="lpb-nav__submenu">${render(item.children)}</ul>` : '';
@@ -359,8 +367,9 @@ function offCanvasBehavior(element: HTMLElement): Cleanup {
   const close = element.querySelector('[data-lpb-close]');
   if (open) on(open, 'click', () => (dialog.showModal ? dialog.showModal() : dialog.setAttribute('open', '')), cleanups);
   if (close) on(close, 'click', () => (dialog.close ? dialog.close() : dialog.removeAttribute('open')), cleanups);
-  // A click on the backdrop (outside the panel's box) closes it
+  // Only a pointer click on the backdrop closes it (keyboard clicks have no coordinates)
   on(dialog, 'click', (event: MouseEvent) => {
+    if (event.target !== dialog || event.detail === 0) return;
     const box = dialog.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close?.();
   }, cleanups);

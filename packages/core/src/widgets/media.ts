@@ -12,12 +12,16 @@ export const gallery: WidgetRenderer = (c, ctx) =>
       return h('figure', { class: 'lpb-gallery__item' }, c.lightbox !== false ? h('a', { href: media.url, 'data-lpb-lightbox': '' }, img) : img, item.caption ? h('figcaption', null, item.caption) : null);
     }));
 
-/** Scroll-snap track; the behaviour adds autoplay, arrows and dots state. */
-export function carousel(slides: VNode[], c: any, ctx: WidgetContext, extraClass?: string): VNode {
-  const perView = Math.max(1, Number(c.per_view ?? 1));
+/**
+ * Scroll-snap track; the behaviour adds autoplay, arrows and dots state.
+ * `defaults` are the widget's schema defaults (per_view, autoplay, interval).
+ */
+export function carousel(slides: VNode[], c: any, ctx: WidgetContext, extraClass?: string, defaults: { per_view?: number; autoplay?: boolean; interval?: number } = {}): VNode {
+  const perView = Math.max(1, Number(c.per_view ?? defaults.per_view ?? 1));
+  const autoplay = c.autoplay ?? defaults.autoplay ?? false;
   return h('div', {
     class: cx('lpb-carousel', extraClass), style: `--lpb-per-view:${perView}`, 'data-lpb': 'carousel', 'aria-roledescription': 'carousel',
-    'data-autoplay': c.autoplay ? '1' : undefined, 'data-interval': Number(c.interval ?? 5000),
+    'data-autoplay': autoplay ? '1' : undefined, 'data-interval': Number(c.interval ?? defaults.interval ?? 5000),
   },
     h('div', { class: 'lpb-carousel__track', id: ctx.uid('track'), tabindex: 0 },
       slides.map((slide, i) => h('div', { class: 'lpb-carousel__slide', role: 'group', 'aria-roledescription': 'slide', 'aria-label': `${i + 1} / ${slides.length}` }, slide))),
@@ -36,7 +40,7 @@ export const imageCarousel: WidgetRenderer = (c, ctx) =>
     const img = h('img', { src: media.url, alt: mediaAlt(media, slide.alt), loading: 'lazy' });
     const link = ctx.link(slide.link);
     return h('figure', null, link.href ? h('a', link, img) : img, slide.caption ? h('figcaption', null, slide.caption) : null);
-  }), c, ctx, 'lpb-image-carousel');
+  }), c, ctx, 'lpb-image-carousel', { per_view: 1, autoplay: false, interval: 5000 });
 
 export const slides: WidgetRenderer = (c, ctx) =>
   h('div', { class: 'lpb-slides', style: `--lpb-slides-height:${Number(c.height ?? 400)}px` },
@@ -50,7 +54,7 @@ export const slides: WidgetRenderer = (c, ctx) =>
           slide.heading ? h('h2', { class: 'lpb-slides__heading' }, slide.heading) : null,
           slide.description ? h('p', { class: 'lpb-slides__description' }, slide.description) : null,
           slide.button_text ? h(link.href ? 'a' : 'span', { ...link, class: 'lpb-button lpb-button--primary lpb-button--md' }, slide.button_text) : null));
-    }), { ...c, per_view: 1 }, ctx));
+    }), { ...c, per_view: 1 }, ctx, undefined, { autoplay: true, interval: 5000 }));
 
 export const testimonialCarousel: WidgetRenderer = (c, ctx) =>
   carousel((c.items ?? []).map((item: any) => {
@@ -61,7 +65,7 @@ export const testimonialCarousel: WidgetRenderer = (c, ctx) =>
       h('figcaption', { class: 'lpb-testimonial__author' },
         photo?.url ? h('img', { src: photo.url, alt: item.name ?? '', class: 'lpb-testimonial__photo', loading: 'lazy' }) : null,
         h('span', null, item.name ? h('strong', null, item.name) : null, item.role ? h('span', { class: 'lpb-testimonial__role' }, item.role) : null)));
-  }), c, ctx, 'lpb-testimonial-carousel');
+  }), c, ctx, 'lpb-testimonial-carousel', { per_view: 1, autoplay: true, interval: 6000 });
 
 export const hotspot: WidgetRenderer = (c, ctx) => {
   const media = ctx.media(c.image);

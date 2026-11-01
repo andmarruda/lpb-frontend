@@ -227,6 +227,8 @@
                     "url": {
                         "type": "string",
                         "maxLength": 2048,
+                        "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))",
+                        "x-lpb-type": "url",
                         "title": "Audio URL"
                     },
                     "title": {
@@ -298,7 +300,8 @@
                         "properties": {
                             "url": {
                                 "type": "string",
-                                "maxLength": 2048
+                                "maxLength": 2048,
+                                "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                             },
                             "target": {
                                 "enum": [
@@ -360,6 +363,8 @@
                     "cite": {
                         "type": "string",
                         "maxLength": 2048,
+                        "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))",
+                        "x-lpb-type": "url",
                         "title": "Source URL"
                     }
                 },
@@ -392,7 +397,8 @@
                         "properties": {
                             "url": {
                                 "type": "string",
-                                "maxLength": 2048
+                                "maxLength": 2048,
+                                "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                             },
                             "target": {
                                 "enum": [
@@ -510,7 +516,8 @@
                         "properties": {
                             "url": {
                                 "type": "string",
-                                "maxLength": 2048
+                                "maxLength": 2048,
+                                "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                             },
                             "target": {
                                 "enum": [
@@ -796,7 +803,8 @@
                         "properties": {
                             "url": {
                                 "type": "string",
-                                "maxLength": 2048
+                                "maxLength": 2048,
+                                "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                             },
                             "target": {
                                 "enum": [
@@ -914,6 +922,8 @@
                     "action": {
                         "type": "string",
                         "maxLength": 2048,
+                        "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))",
+                        "x-lpb-type": "url",
                         "title": "Submit URL",
                         "description": "Endpoint of your application that receives the form"
                     },
@@ -1083,7 +1093,8 @@
                         "properties": {
                             "url": {
                                 "type": "string",
-                                "maxLength": 2048
+                                "maxLength": 2048,
+                                "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                             },
                             "target": {
                                 "enum": [
@@ -1262,7 +1273,8 @@
                         "properties": {
                             "url": {
                                 "type": "string",
-                                "maxLength": 2048
+                                "maxLength": 2048,
+                                "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                             },
                             "target": {
                                 "enum": [
@@ -1322,7 +1334,8 @@
                         "properties": {
                             "url": {
                                 "type": "string",
-                                "maxLength": 2048
+                                "maxLength": 2048,
+                                "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                             },
                             "target": {
                                 "enum": [
@@ -1390,7 +1403,8 @@
                                     "properties": {
                                         "url": {
                                             "type": "string",
-                                            "maxLength": 2048
+                                            "maxLength": 2048,
+                                            "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                                         },
                                         "target": {
                                             "enum": [
@@ -1484,7 +1498,8 @@
                         "properties": {
                             "url": {
                                 "type": "string",
-                                "maxLength": 2048
+                                "maxLength": 2048,
+                                "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                             },
                             "target": {
                                 "enum": [
@@ -1558,7 +1573,8 @@
                         "properties": {
                             "url": {
                                 "type": "string",
-                                "maxLength": 2048
+                                "maxLength": 2048,
+                                "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                             },
                             "target": {
                                 "enum": [
@@ -1644,7 +1660,8 @@
                                     "properties": {
                                         "url": {
                                             "type": "string",
-                                            "maxLength": 2048
+                                            "maxLength": 2048,
+                                            "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                                         },
                                         "target": {
                                             "enum": [
@@ -1800,7 +1817,9 @@
                                 },
                                 "video_url": {
                                     "type": "string",
-                                    "maxLength": 2048
+                                    "maxLength": 2048,
+                                    "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))",
+                                    "x-lpb-type": "url"
                                 },
                                 "caption": {
                                     "type": "string",
@@ -2006,7 +2025,8 @@
                                     "properties": {
                                         "url": {
                                             "type": "string",
-                                            "maxLength": 2048
+                                            "maxLength": 2048,
+                                            "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                                         },
                                         "target": {
                                             "enum": [
@@ -2119,7 +2139,8 @@
                         "properties": {
                             "url": {
                                 "type": "string",
-                                "maxLength": 2048
+                                "maxLength": 2048,
+                                "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                             },
                             "target": {
                                 "enum": [
@@ -2270,6 +2291,8 @@
                     "action": {
                         "type": "string",
                         "maxLength": 2048,
+                        "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))",
+                        "x-lpb-type": "url",
                         "default": "/search",
                         "title": "Search URL"
                     },
@@ -2401,7 +2424,8 @@
                                     "properties": {
                                         "url": {
                                             "type": "string",
-                                            "maxLength": 2048
+                                            "maxLength": 2048,
+                                            "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                                         },
                                         "target": {
                                             "enum": [
@@ -2528,7 +2552,9 @@
                                 },
                                 "url": {
                                     "type": "string",
-                                    "maxLength": 2048
+                                    "maxLength": 2048,
+                                    "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))",
+                                    "x-lpb-type": "url"
                                 }
                             },
                             "additionalProperties": false,
@@ -2961,7 +2987,8 @@
                         "properties": {
                             "url": {
                                 "type": "string",
-                                "maxLength": 2048
+                                "maxLength": 2048,
+                                "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))"
                             },
                             "target": {
                                 "enum": [
@@ -3067,6 +3094,8 @@
                     "url": {
                         "type": "string",
                         "maxLength": 2048,
+                        "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))",
+                        "x-lpb-type": "url",
                         "title": "URL",
                         "description": "YouTube or Vimeo link"
                     },
@@ -3179,7 +3208,9 @@
                                 },
                                 "url": {
                                     "type": "string",
-                                    "maxLength": 2048
+                                    "maxLength": 2048,
+                                    "pattern": "^(?:(?:https?|mailto|tel):|[#?]|\\.{1,2}/|/(?![/\\\\])|[^:/\\\\?#]+(?:[/\\\\?#]|$))",
+                                    "x-lpb-type": "url"
                                 },
                                 "file": {
                                     "type": "object",

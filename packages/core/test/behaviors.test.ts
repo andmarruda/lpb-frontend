@@ -86,6 +86,38 @@ describe('enhance', () => {
     expect(document.querySelector('.lpb-progress-tracker')!.getAttribute('aria-valuenow')).toMatch(/^\d+$/);
   });
 
+  it('sends CSRF tokens only to same-origin form actions', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+    const head = '<meta name="csrf-token" content="secret">';
+    for (const [action, sent] of [['/contact', true], ['https://forms.other.example/x', false]] as const) {
+      document.head.innerHTML = head;
+      document.body.innerHTML = `<div class="lpb-page">${renderToString(renderWidget(instance('form', { fields: [{ name: 'email', type: 'email' }], action })))}</div>`;
+      const cleanup = enhance(document.body);
+      document.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+      expect('X-CSRF-TOKEN' in fetch.mock.calls[0][1].headers, action).toBe(sent);
+      fetch.mockClear();
+      cleanup();
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the off-canvas panel open on keyboard clicks and gives colliding headings unique ids', () => {
+    document.body.innerHTML = '<div class="lpb-page">'
+      + renderToString(renderWidget(instance('off-canvas', { trigger_text: 'Menu', content: '<p><a href="/x">x</a></p>' })))
+      + renderToString(renderWidget(instance('table-of-contents', { headings: ['h2'] })))
+      + '<h2>Step 1</h2><h2>Step</h2><h2>Step</h2></div>';
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
+    enhance(document.body);
+    (document.querySelector('[data-lpb-open]') as HTMLElement).click();
+    document.querySelector('dialog')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0, clientX: 0, clientY: 0 }));
+    expect(document.querySelector('dialog')!.hasAttribute('open')).toBe(true);
+
+    const ids = Array.from(document.querySelectorAll('h2')).map((h) => h.id);
+    expect(new Set(ids).size).toBe(3);
+  });
+
   it('does not enhance twice and is a no-op without a root', () => {
     const root = mount('tabs', { items: [{ title: 'A' }] });
     enhance(root);

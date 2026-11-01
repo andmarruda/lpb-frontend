@@ -36,6 +36,25 @@ describe('TreeStore', () => {
     expect(store.find(copy)).toBeNull();
   });
 
+  it('keeps the saved version across undo and redo', () => {
+    const store = new TreeStore(tree());
+    store.insertBlock(null, 0);
+    store.markSaved({ ...store.tree, tree_version: 4 });
+    store.undo();
+    expect(store.version).toBe(4);
+    store.redo();
+    expect(store.version).toBe(4);
+  });
+
+  it('copies the objects it is given', () => {
+    const store = new TreeStore(tree());
+    const config = { text: 'Hi' };
+    const block = store.insertBlock(null, 0);
+    const id = store.insertWidget(block, 0, 'heading', config);
+    config.text = 'Changed outside';
+    expect((store.find(id)!.node as any).config.text).toBe('Hi');
+  });
+
   it('tracks dirty state and undo/redo', () => {
     const store = new TreeStore(tree());
     const events: number[] = [];

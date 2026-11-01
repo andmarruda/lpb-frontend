@@ -34,7 +34,15 @@ export function LpbPage({ payload, components = {}, renderers, resolveMedia, api
   const names = Object.keys(components);
   const blocks = payload?.blocks;
 
-  const nodes = useMemo(() => renderBlocks(blocks ?? [], { components: names, renderers, resolveMedia, apiBase }), [blocks, names.join(','), renderers, resolveMedia, apiBase]);
+  // Renderers and resolveMedia are often passed inline: keep the latest in refs
+  // so a parent re-render does not rebuild the page and restart its behaviours
+  const latest = useRef({ renderers, resolveMedia });
+  latest.current = { renderers, resolveMedia };
+  const rendererNames = Object.keys(renderers ?? {}).join(',');
+  const nodes = useMemo(
+    () => renderBlocks(blocks ?? [], { components: names, renderers: latest.current.renderers, resolveMedia: latest.current.resolveMedia, apiBase }),
+    [blocks, names.join(','), rendererNames, apiBase],
+  );
   const css = useMemo(() => treeCss(blocks ?? [], breakpoints), [blocks, breakpoints]);
 
   useEffect(() => (isStatic ? undefined : enhance(root.current)), [nodes, isStatic]);

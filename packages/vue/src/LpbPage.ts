@@ -34,7 +34,9 @@ export const LpbPage = defineComponent({
     return () => {
       if (!props.payload) return slots.fallback?.() ?? null;
       return [
-        css.value ? h('style', { 'data-lpb-styles': '' }, css.value) : null,
+        // innerHTML: text children of <style> would be entity-escaped by the SSR
+        // renderer; treeCss cannot contain markup
+        css.value ? h('style', { 'data-lpb-styles': '', innerHTML: css.value }) : null,
         h('div', { ref: root, class: 'lpb-page' }, renderChildren(nodes.value, (slot, key) => {
           const component = props.components[slot.instance.widget];
           return component ? h('div', { key, class: slot.className, 'data-lpb-widget': slot.instance.widget }, [h(component, { config: slot.instance.config, instance: slot.instance })]) : null;

@@ -79,17 +79,25 @@ test.describe('security', () => {
     const widget = (name: string, config: Record<string, unknown>) => ({ id: ulid(), widget: name, schema_version: 1, config, styles: [] });
     const tree = { blocks: [{ id: ulid(), type: 'flex', styles: [], children: [], widgets: [
       widget('text', { content: '<p>Hi<img src="x" onerror="window.__xss=1"><script>window.__xss=1</script><a href="javascript:window.__xss=1">x</a></p>' }),
-      widget('heading', { text: '<img src=x onerror="window.__xss=1">', link: { url: 'javascript:window.__xss=1' } }),
-      widget('button', { text: 'Go', link: { url: 'javascript:window.__xss=1' } }),
+      widget('heading', { text: '<img src=x onerror="window.__xss=1">', link: { url: '/safe' } }),
+      widget('button', { text: 'Go', link: { url: '#go' } }),
       widget('accordion', { items: [{ title: '<b>t</b>', content: '<svg onload="window.__xss=1"></svg>' }] }),
     ] }] };
+
+    // Laravel refuses script URLs in link fields outright
+    const scripted = JSON.parse(JSON.stringify(tree));
+    scripted.blocks[0].widgets[2].config.link.url = 'javascript:window.__xss=1';
+    const refused = await request.put(`${API}/editor/pages/${created.id}/tree`, { headers, data: { tree: scripted, expected_version: created.tree_version } });
+    expect(refused.status()).toBe(422);
+    expect((await refused.json()).errors[0].path).toBe('/blocks/0/widgets/2/config/link/url');
+
     expect((await request.put(`${API}/editor/pages/${created.id}/tree`, { headers, data: { tree, expected_version: created.tree_version } })).status()).toBe(200);
     expect((await request.post(`${API}/editor/pages/${created.id}/publish`, { headers })).status()).toBe(200);
 
     for (const framework of FRAMEWORKS) {
       await open(page, `/${framework}/${slug}`, framework);
       await page.locator('a').first().click({ trial: true }).catch(() => {});
-      await page.getByRole('button', { name: 'Go' }).click().catch(() => {});
+      await page.getByRole('link', { name: 'Go' }).click({ timeout: 2000 }).catch(() => {});
       expect(await page.evaluate(() => (window as any).__xss), framework).toBeUndefined();
       await expect(page.locator('script:not([type="application/json"]):not([type="module"])')).toHaveCount(0);
     }

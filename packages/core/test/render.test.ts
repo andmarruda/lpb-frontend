@@ -37,6 +37,15 @@ describe('built-in widgets', () => {
     expect(render('tabs', { items: [{ title: 'A' }, { title: 'B' }], active: 1 })).toMatch(/aria-selected="false"[^>]*>A<.*aria-selected="true"[^>]*>B</);
   });
 
+  it('refuses unsafe media URLs and applies carousel defaults', () => {
+    const evil = { id: 1, url: 'javascript:alert(1)', mime_type: 'image/png', meta: {} };
+    expect(render('gallery', { images: [{ image: evil }] })).not.toContain('javascript:');
+    expect(render('image', { image: evil })).not.toContain('javascript:');
+    expect(render('slides', { slides: [{ heading: 'A' }, { heading: 'B' }] })).toContain('data-autoplay="1"');
+    expect(render('testimonial-carousel', { items: [{ content: 'a' }, { content: 'b' }] })).toContain('data-interval="6000"');
+    expect(render('media-carousel', { slides: [{ type: 'image', image: { $media: 1 } }] })).toContain('--lpb-per-view:3');
+  });
+
   it('keeps unknown widgets and failing renderers from breaking the page', () => {
     expect(render('missing-widget', {})).toContain('data-lpb-missing');
     const page = renderToString(renderPage(payload([]), { renderers: { boom: () => { throw new Error('x'); } } }));
