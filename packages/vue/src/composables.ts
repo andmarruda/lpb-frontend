@@ -1,5 +1,5 @@
 import { ref, watchEffect, type Ref } from 'vue';
-import { LpbClient, readEmbeddedPayload, type PagePayload } from '@lpb/core';
+import { LpbClient, readEmbeddedPayload, type PagePayload } from '@andmarruda/lpb-core';
 
 export type PageStatus = 'loading' | 'ready' | 'not-found' | 'error';
 

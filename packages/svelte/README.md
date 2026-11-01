@@ -1,20 +1,20 @@
-# @lpb/svelte
+# @andmarruda/lpb-svelte
 
 Svelte 5 renderer of Laravel Page Builder pages — part of
 [Laravel Page Builder](https://github.com/andmarruda/lpb). Renders the 48
-built-in widgets through [`@lpb/core`](https://www.npmjs.com/package/@lpb/core)
+built-in widgets through [`@andmarruda/lpb-core`](https://www.npmjs.com/package/@andmarruda/lpb-core)
 and your own components for any widget name, with the page's scoped styles
 and interactive behaviours.
 
 ```bash
-npm install @lpb/core @lpb/svelte svelte
+npm install @andmarruda/lpb-core @andmarruda/lpb-svelte svelte
 ```
 
 ```ts
-import "@lpb/core/styles.css";
+import "@andmarruda/lpb-core/styles.css";
 import { mount } from "svelte";
-import { readEmbeddedPayload } from "@lpb/core";
-import { LpbPage } from "@lpb/svelte";
+import { readEmbeddedPayload } from "@andmarruda/lpb-core";
+import { LpbPage } from "@andmarruda/lpb-svelte";
 
 mount(LpbPage, { target: document.getElementById("lpb-app")!, props: { payload: readEmbeddedPayload(), components: { hero: MyHero } } });
 ```

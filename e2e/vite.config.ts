@@ -10,12 +10,12 @@ export default defineConfig({
   esbuild: { jsx: 'automatic', tsconfigRaw: { compilerOptions: { experimentalDecorators: true, useDefineForClassFields: false } } },
   resolve: {
     alias: {
-      '@lpb/core/styles.css': pkg('core', 'styles.css'),
-      '@lpb/core': pkg('core'),
-      '@lpb/react': pkg('react'),
-      '@lpb/vue': pkg('vue'),
-      '@lpb/svelte': pkg('svelte', 'src/lib/index.ts'),
-      '@lpb/angular': pkg('angular'),
+      '@andmarruda/lpb-core/styles.css': pkg('core', 'styles.css'),
+      '@andmarruda/lpb-core': pkg('core'),
+      '@andmarruda/lpb-react': pkg('react'),
+      '@andmarruda/lpb-vue': pkg('vue'),
+      '@andmarruda/lpb-svelte': pkg('svelte', 'src/lib/index.ts'),
+      '@andmarruda/lpb-angular': pkg('angular'),
     },
   },
   build: {

@@ -3,7 +3,7 @@
  * these payloads and must produce the same normalised HTML as the core's
  * reference rendering.
  */
-import { renderPage, renderToString, type Block, type Media, type PagePayload, type WidgetInstance } from '@lpb/core';
+import { renderPage, renderToString, type Block, type Media, type PagePayload, type WidgetInstance } from '@andmarruda/lpb-core';
 import { widgetDefinitions } from './widgets.generated.js';
 
 export { widgetDefinitions };

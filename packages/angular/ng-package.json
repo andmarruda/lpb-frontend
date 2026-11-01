@@ -5,7 +5,7 @@
     "entryFile": "src/index.ts"
   },
   "allowedNonPeerDependencies": [
-    "@lpb/core"
+    "@andmarruda/lpb-core"
   ],
   "assets": [
     "README.md",

@@ -6,18 +6,18 @@ it in React, Vue, Svelte or Angular.
 
 | Package | Contents |
 |---|---|
-| `@lpb/core` | Canonical tree types, the built-in widget library (written once as virtual nodes), sanitiser, styles → CSS, shared interactive behaviours, editor tree store with undo/redo, API client |
-| `@lpb/react` | `<LpbPage>` for React |
-| `@lpb/vue` | `<LpbPage>` for Vue 3 |
-| `@lpb/svelte` | `<LpbPage>` for Svelte 5 |
-| `@lpb/angular` | `<lpb-page>` for Angular |
-| `@lpb/conformance` | Fixtures and reference HTML every renderer must match |
+| `@andmarruda/lpb-core` | Canonical tree types, the built-in widget library (written once as virtual nodes), sanitiser, styles → CSS, shared interactive behaviours, editor tree store with undo/redo, API client |
+| `@andmarruda/lpb-react` | `<LpbPage>` for React |
+| `@andmarruda/lpb-vue` | `<LpbPage>` for Vue 3 |
+| `@andmarruda/lpb-svelte` | `<LpbPage>` for Svelte 5 |
+| `@andmarruda/lpb-angular` | `<lpb-page>` for Angular |
+| `@andmarruda/lpb-conformance` | Fixtures and reference HTML every renderer must match |
 
-The `@lpb` npm scope is provisional.
+The packages are published on npm as `@andmarruda/lpb-*`.
 
 ## How rendering works
 
-1. `@lpb/core` turns the payload into a tree of framework-neutral virtual
+1. `@andmarruda/lpb-core` turns the payload into a tree of framework-neutral virtual
    nodes (`renderPage`). Every built-in widget is a function from its config
    to virtual nodes, so all frameworks render the same HTML.
 2. Each framework package renders those nodes with its own primitives and
@@ -29,7 +29,7 @@ The `@lpb` npm scope is provisional.
    so server rendering works everywhere.
 4. Node styles from the editor become scoped CSS (`.lpb-n-{id}`, media
    queries per breakpoint, states, `$var` tokens as CSS variables). Import
-   `@lpb/core/styles.css` for the widget base styles and theme it through the
+   `@andmarruda/lpb-core/styles.css` for the widget base styles and theme it through the
    `--lpb-*` variables.
 
 ## Built-in widgets
@@ -58,19 +58,19 @@ node scripts/sync-fixtures.mjs   # after updating fixtures/widgets.json
 All packages share one version. `scripts/publish.sh --dry-run` builds,
 tests and shows what each package would publish; `scripts/publish.sh`
 publishes them to npm in dependency order (needs `npm login` with access to
-the `@lpb` scope). `@lpb/angular` is published from its ng-packagr output,
+the `@andmarruda` scope). `@andmarruda/lpb-angular` is published from its ng-packagr output,
 `packages/angular/dist`.
 
 ## Usage
 
 ```bash
-npm install @lpb/core @lpb/react     # or @lpb/vue, @lpb/svelte, @lpb/angular
+npm install @andmarruda/lpb-core @andmarruda/lpb-react     # or @andmarruda/lpb-vue, @andmarruda/lpb-svelte, @andmarruda/lpb-angular
 ```
 
 ```tsx
-import '@lpb/core/styles.css';
-import { readEmbeddedPayload } from '@lpb/core';
-import { LpbPage } from '@lpb/react';
+import '@andmarruda/lpb-core/styles.css';
+import { readEmbeddedPayload } from '@andmarruda/lpb-core';
+import { LpbPage } from '@andmarruda/lpb-react';
 
 // View flow: the Blade shell embeds the payload with @lpbPayload
 createRoot(document.getElementById('lpb-app')!).render(

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { SlotNode, VNode } from '@lpb/core';
+  import type { SlotNode, VNode } from '@andmarruda/lpb-core';
   import Self from './VNodeView.svelte';
   import { isVoid, SVG_NS, toAttrs } from './attrs.js';
 

@@ -1,4 +1,4 @@
-import { LpbClient, readEmbeddedPayload, type PagePayload } from '@lpb/core';
+import { LpbClient, readEmbeddedPayload, type PagePayload } from '@andmarruda/lpb-core';
 
 /**
  * The payload embedded by @lpbPayload (view flow), or fetched by slug from

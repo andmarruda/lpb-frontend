@@ -2,7 +2,7 @@
 # Builds, tests and publishes every package to npm in dependency order.
 #   scripts/publish.sh            publish
 #   scripts/publish.sh --dry-run  show what would be published
-# Needs `npm login` with access to the @lpb scope.
+# Needs `npm login` with access to the @andmarruda scope.
 set -e
 cd "$(dirname "$0")/.."
 DRY_RUN="$1"

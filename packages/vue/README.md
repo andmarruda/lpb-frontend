@@ -1,20 +1,20 @@
-# @lpb/vue
+# @andmarruda/lpb-vue
 
 Vue 3 renderer of Laravel Page Builder pages — part of
 [Laravel Page Builder](https://github.com/andmarruda/lpb). Renders the 48
-built-in widgets through [`@lpb/core`](https://www.npmjs.com/package/@lpb/core)
+built-in widgets through [`@andmarruda/lpb-core`](https://www.npmjs.com/package/@andmarruda/lpb-core)
 and your own components for any widget name, with the page's scoped styles
 and interactive behaviours.
 
 ```bash
-npm install @lpb/core @lpb/vue vue
+npm install @andmarruda/lpb-core @andmarruda/lpb-vue vue
 ```
 
 ```ts
-import "@lpb/core/styles.css";
+import "@andmarruda/lpb-core/styles.css";
 import { createApp, h } from "vue";
-import { readEmbeddedPayload } from "@lpb/core";
-import { LpbPage } from "@lpb/vue";
+import { readEmbeddedPayload } from "@andmarruda/lpb-core";
+import { LpbPage } from "@andmarruda/lpb-vue";
 
 createApp({ render: () => h(LpbPage, { payload: readEmbeddedPayload(), components: { hero: MyHero } }) })
   .mount("#lpb-app");

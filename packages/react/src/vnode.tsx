@@ -1,5 +1,5 @@
 import { createElement, Fragment, type ReactNode } from 'react';
-import type { AttrValue, SlotNode, VNode } from '@lpb/core';
+import type { AttrValue, SlotNode, VNode } from '@andmarruda/lpb-core';
 
 /** HTML attribute names that React spells differently. */
 const PROPS: Record<string, string> = {

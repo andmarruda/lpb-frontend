@@ -2,10 +2,10 @@
 import { render } from 'svelte/server';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
-import { expectedHtml, normalizeHtml, pageFixture } from '@lpb/conformance';
+import { expectedHtml, normalizeHtml, pageFixture } from '@andmarruda/lpb-conformance';
 import LpbPage from '../src/lib/LpbPage.svelte';
 
-describe('@lpb/svelte server rendering', () => {
+describe('@andmarruda/lpb-svelte server rendering', () => {
   it('renders the reference page on the server', () => {
     const { body } = render(LpbPage, { props: { payload: pageFixture } });
     const { window } = new JSDOM('');

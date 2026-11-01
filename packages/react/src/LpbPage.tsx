@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type ComponentType, type ReactNode } from 'react';
-import { DEFAULT_BREAKPOINTS, enhance, renderBlocks, treeCss, type Breakpoints, type Media, type PagePayload, type WidgetInstance, type WidgetRenderer } from '@lpb/core';
+import { DEFAULT_BREAKPOINTS, enhance, renderBlocks, treeCss, type Breakpoints, type Media, type PagePayload, type WidgetInstance, type WidgetRenderer } from '@andmarruda/lpb-core';
 import { renderVNode } from './vnode.js';
 
 export interface WidgetComponentProps<C = Record<string, any>> {
@@ -26,7 +26,7 @@ export interface LpbPageProps {
 }
 
 /**
- * Renders a page payload: blocks, built-in widgets (from @lpb/core) and the
+ * Renders a page payload: blocks, built-in widgets (from @andmarruda/lpb-core) and the
  * application's widget components, with the page's scoped CSS.
  */
 export function LpbPage({ payload, components = {}, renderers, resolveMedia, apiBase, breakpoints = DEFAULT_BREAKPOINTS, static: isStatic = false, className, fallback = null }: LpbPageProps) {

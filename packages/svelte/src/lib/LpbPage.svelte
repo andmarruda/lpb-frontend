@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Component, Snippet } from 'svelte';
-  import { DEFAULT_BREAKPOINTS, enhance, renderBlocks, treeCss, type Breakpoints, type Media, type PagePayload, type SlotNode, type WidgetRenderer } from '@lpb/core';
+  import { DEFAULT_BREAKPOINTS, enhance, renderBlocks, treeCss, type Breakpoints, type Media, type PagePayload, type SlotNode, type WidgetRenderer } from '@andmarruda/lpb-core';
   import VNodeView from './VNodeView.svelte';
 
   interface Props {

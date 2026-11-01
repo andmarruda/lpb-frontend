@@ -6,13 +6,13 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [0.0.1] "Kessel Run" — 2026-11-01
 
-First release of the frontend packages, an open beta; the `@lpb` npm scope is
-provisional. Full description:
+First release of the frontend packages, an open beta, published as
+`@andmarruda/lpb-*`. Full description:
 [docs/releases/0.0.1-kessel-run.md](docs/releases/0.0.1-kessel-run.md).
 
 ### Added
 
-#### `@lpb/core`
+#### `@andmarruda/lpb-core`
 - Canonical page tree types matching the Laravel package.
 - The 48 built-in widgets written once as framework-neutral virtual nodes,
   with a shared base stylesheet themed through `--lpb-*` variables.
@@ -29,16 +29,16 @@ provisional. Full description:
   and delete; `readEmbeddedPayload()` for the Blade shell.
 
 #### Renderers
-- `@lpb/react`: `<LpbPage>`, `InertiaPage`, `usePagePayload`.
-- `@lpb/vue`: `<LpbPage>`, `InertiaPage`, `usePagePayload`.
-- `@lpb/svelte`: `LpbPage`, `InertiaPage`, `loadPagePayload`.
-- `@lpb/angular`: `<lpb-page>` standalone component built with Renderer2,
+- `@andmarruda/lpb-react`: `<LpbPage>`, `InertiaPage`, `usePagePayload`.
+- `@andmarruda/lpb-vue`: `<LpbPage>`, `InertiaPage`, `usePagePayload`.
+- `@andmarruda/lpb-svelte`: `LpbPage`, `InertiaPage`, `loadPagePayload`.
+- `@andmarruda/lpb-angular`: `<lpb-page>` standalone component built with Renderer2,
   partial-compiled with ng-packagr.
 - Application components for any widget name (custom widgets or overrides of
   built-in ones); server rendering in every framework.
 
 #### Testing
-- `@lpb/conformance`: fixtures and reference HTML; every renderer matches it
+- `@andmarruda/lpb-conformance`: fixtures and reference HTML; every renderer matches it
   for every widget, in the browser and on the server.
 - End-to-end suite (Playwright, desktop and mobile) against a demo Laravel
   app: every widget in every framework, interactions, uploads stored in the

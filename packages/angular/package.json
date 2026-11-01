@@ -1,5 +1,5 @@
 {
-  "name": "@lpb/angular",
+  "name": "@andmarruda/lpb-angular",
   "version": "0.0.1",
   "description": "Angular renderer of Laravel Page Builder pages",
   "keywords": [
@@ -31,7 +31,7 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@lpb/core": "0.0.1",
+    "@andmarruda/lpb-core": "0.0.1",
     "tslib": "^2.6.0"
   },
   "peerDependencies": {
@@ -44,7 +44,7 @@
     "@angular/compiler-cli": "^20.3.34",
     "@angular/core": "^20.3.34",
     "@angular/platform-browser": "^20.3.34",
-    "@lpb/conformance": "0.0.1",
+    "@andmarruda/lpb-conformance": "0.0.1",
     "ng-packagr": "^20.3.2",
     "rxjs": "^7.8.2"
   },

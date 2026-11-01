@@ -1,22 +1,22 @@
-# @lpb/core
+# @andmarruda/lpb-core
 
 Framework-agnostic core of [Laravel Page Builder](https://github.com/andmarruda/lpb):
 the page tree types, the 48 built-in widgets (written once as
 framework-neutral virtual nodes), an allowlist HTML sanitiser, scoped CSS
 from node styles, interactive behaviours, the editor `TreeStore` and the
 `LpbClient` API client. The framework packages
-([`@lpb/react`](https://www.npmjs.com/package/@lpb/react),
-[`@lpb/vue`](https://www.npmjs.com/package/@lpb/vue),
-[`@lpb/svelte`](https://www.npmjs.com/package/@lpb/svelte),
-[`@lpb/angular`](https://www.npmjs.com/package/@lpb/angular)) build on it.
+([`@andmarruda/lpb-react`](https://www.npmjs.com/package/@andmarruda/lpb-react),
+[`@andmarruda/lpb-vue`](https://www.npmjs.com/package/@andmarruda/lpb-vue),
+[`@andmarruda/lpb-svelte`](https://www.npmjs.com/package/@andmarruda/lpb-svelte),
+[`@andmarruda/lpb-angular`](https://www.npmjs.com/package/@andmarruda/lpb-angular)) build on it.
 
 ```bash
-npm install @lpb/core
+npm install @andmarruda/lpb-core
 ```
 
 ```ts
-import '@lpb/core/styles.css';
-import { LpbClient, readEmbeddedPayload, TreeStore } from '@lpb/core';
+import '@andmarruda/lpb-core/styles.css';
+import { LpbClient, readEmbeddedPayload, TreeStore } from '@andmarruda/lpb-core';
 
 const payload = readEmbeddedPayload();            // view flow (@lpbPayload)
 const page = await new LpbClient().page('home');  // headless

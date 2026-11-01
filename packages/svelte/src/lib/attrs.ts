@@ -1,4 +1,4 @@
-import type { AttrValue } from '@lpb/core';
+import type { AttrValue } from '@andmarruda/lpb-core';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 

@@ -1,8 +1,8 @@
 import { createApp, createSSRApp, defineComponent, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { afterEach, describe, expect, it } from 'vitest';
-import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@lpb/conformance';
-import type { PagePayload } from '@lpb/core';
+import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
+import type { PagePayload } from '@andmarruda/lpb-core';
 import { LpbPage } from '../src/index.js';
 
 const apps: Array<() => void> = [];
@@ -19,7 +19,7 @@ function mount(props: Record<string, unknown>): HTMLElement {
 
 const pageHtml = (container: HTMLElement) => normalizeHtml(container.querySelector('.lpb-page')!.outerHTML);
 
-describe('@lpb/vue conformance', () => {
+describe('@andmarruda/lpb-vue conformance', () => {
   it.each(widgetFixtures.map((f) => [f.name, f.payload] as const))('%s matches the reference HTML', (_, payload) => {
     expect(pageHtml(mount({ payload, static: true }))).toBe(normalizeHtml(expectedHtml(payload)));
   });

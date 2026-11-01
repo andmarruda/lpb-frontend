@@ -1,6 +1,6 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@lpb/conformance';
+import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
 import { LpbPage } from '../src/lib/index.js';
 import Custom from './Custom.svelte';
 
@@ -18,7 +18,7 @@ function render(props: Record<string, unknown>): HTMLElement {
 // Svelte leaves hydration markers (<!---->) that normalizeHtml drops
 const pageHtml = (container: HTMLElement) => normalizeHtml(container.querySelector('.lpb-page')!.outerHTML);
 
-describe('@lpb/svelte conformance', () => {
+describe('@andmarruda/lpb-svelte conformance', () => {
   it.each(widgetFixtures.map((f) => [f.name, f.payload] as const))('%s matches the reference HTML', (_, payload) => {
     expect(pageHtml(render({ payload, static: true }))).toBe(normalizeHtml(expectedHtml(payload)));
   });

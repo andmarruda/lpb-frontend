@@ -1,9 +1,9 @@
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component, type PropType } from 'vue';
-import { DEFAULT_BREAKPOINTS, enhance, renderBlocks, treeCss, type Breakpoints, type Media, type PagePayload, type WidgetRenderer } from '@lpb/core';
+import { DEFAULT_BREAKPOINTS, enhance, renderBlocks, treeCss, type Breakpoints, type Media, type PagePayload, type WidgetRenderer } from '@andmarruda/lpb-core';
 import { renderChildren } from './vnode.js';
 
 /**
- * Renders a page payload: blocks, built-in widgets (from @lpb/core) and the
+ * Renders a page payload: blocks, built-in widgets (from @andmarruda/lpb-core) and the
  * application's widget components, with the page's scoped CSS. Application
  * components receive `config` and `instance` props.
  */

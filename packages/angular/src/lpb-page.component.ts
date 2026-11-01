@@ -3,11 +3,11 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, EnvironmentInjector, Input, PLATFORM_ID, Renderer2, ViewEncapsulation,
   createComponent, inject, type AfterViewInit, type ComponentRef, type OnChanges, type OnDestroy, type Type, ApplicationRef,
 } from '@angular/core';
-import { DEFAULT_BREAKPOINTS, enhance, renderBlocks, treeCss, type Breakpoints, type Media, type PagePayload, type WidgetRenderer } from '@lpb/core';
+import { DEFAULT_BREAKPOINTS, enhance, renderBlocks, treeCss, type Breakpoints, type Media, type PagePayload, type WidgetRenderer } from '@andmarruda/lpb-core';
 import { buildNodes } from './dom';
 
 /**
- * Renders a page payload: blocks, built-in widgets (from @lpb/core) and the
+ * Renders a page payload: blocks, built-in widgets (from @andmarruda/lpb-core) and the
  * application's widget components (inputs: config, instance), with the
  * page's scoped CSS.
  *

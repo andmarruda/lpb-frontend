@@ -1,5 +1,5 @@
 import { h, type VNode as VueNode, type VNodeArrayChildren } from 'vue';
-import type { AttrValue, SlotNode, VNode } from '@lpb/core';
+import type { AttrValue, SlotNode, VNode } from '@andmarruda/lpb-core';
 
 export type SlotRenderer = (slot: SlotNode, key: string) => VueNode | null;
 

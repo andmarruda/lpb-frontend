@@ -1,5 +1,5 @@
 {
-  "name": "@lpb/svelte",
+  "name": "@andmarruda/lpb-svelte",
   "version": "0.0.1",
   "description": "Svelte 5 renderer of Laravel Page Builder pages",
   "keywords": [
@@ -47,13 +47,13 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@lpb/core": "0.0.1"
+    "@andmarruda/lpb-core": "0.0.1"
   },
   "peerDependencies": {
     "svelte": "^5.0.0"
   },
   "devDependencies": {
-    "@lpb/conformance": "0.0.1",
+    "@andmarruda/lpb-conformance": "0.0.1",
     "@sveltejs/package": "^2.5.8",
     "@sveltejs/vite-plugin-svelte": "^5.1.1",
     "@types/jsdom": "^30.0.0",

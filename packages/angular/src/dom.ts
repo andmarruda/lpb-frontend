@@ -1,5 +1,5 @@
 import type { Renderer2 } from '@angular/core';
-import type { SlotNode, VNode } from '@lpb/core';
+import type { SlotNode, VNode } from '@andmarruda/lpb-core';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 

@@ -1,7 +1,7 @@
 import { Component, Input, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
-import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@lpb/conformance';
+import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
 import { LpbPageComponent } from '../src/index';
 
 @Component({ selector: 'test-heading', standalone: true, template: '<strong class="custom">{{ config.text }}!</strong>' })
@@ -23,7 +23,7 @@ afterEach(() => { TestBed.resetTestingModule(); document.body.innerHTML = ''; })
 
 const pageHtml = (host: HTMLElement) => normalizeHtml(host.querySelector('.lpb-page')!.outerHTML);
 
-describe('@lpb/angular conformance', () => {
+describe('@andmarruda/lpb-angular conformance', () => {
   it.each(widgetFixtures.map((f) => [f.name, f.payload] as const))('%s matches the reference HTML', (_, payload) => {
     expect(pageHtml(render({ payload, static: true }))).toBe(normalizeHtml(expectedHtml(payload)));
   });

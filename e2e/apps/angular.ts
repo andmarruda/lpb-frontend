@@ -1,8 +1,8 @@
 import '@angular/compiler';
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { readEmbeddedPayload } from '@lpb/core';
-import { LpbPageComponent } from '@lpb/angular';
+import { readEmbeddedPayload } from '@andmarruda/lpb-core';
+import { LpbPageComponent } from '@andmarruda/lpb-angular';
 
 @Component({
   selector: 'lpb-demo',

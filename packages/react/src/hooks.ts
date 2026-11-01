@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LpbClient, readEmbeddedPayload, type PagePayload } from '@lpb/core';
+import { LpbClient, readEmbeddedPayload, type PagePayload } from '@andmarruda/lpb-core';
 
 export type PageState = { status: 'loading' | 'ready' | 'not-found' | 'error'; payload: PagePayload | null; error?: unknown };
 

@@ -1,19 +1,19 @@
-# @lpb/react
+# @andmarruda/lpb-react
 
 React renderer of Laravel Page Builder pages — part of
 [Laravel Page Builder](https://github.com/andmarruda/lpb). Renders the 48
-built-in widgets through [`@lpb/core`](https://www.npmjs.com/package/@lpb/core)
+built-in widgets through [`@andmarruda/lpb-core`](https://www.npmjs.com/package/@andmarruda/lpb-core)
 and your own components for any widget name, with the page's scoped styles
 and interactive behaviours.
 
 ```bash
-npm install @lpb/core @lpb/react react react-dom
+npm install @andmarruda/lpb-core @andmarruda/lpb-react react react-dom
 ```
 
 ```tsx
-import "@lpb/core/styles.css";
-import { readEmbeddedPayload } from "@lpb/core";
-import { LpbPage } from "@lpb/react";
+import "@andmarruda/lpb-core/styles.css";
+import { readEmbeddedPayload } from "@andmarruda/lpb-core";
+import { LpbPage } from "@andmarruda/lpb-react";
 
 createRoot(document.getElementById("lpb-app")!).render(
   <LpbPage payload={readEmbeddedPayload()} components={{ hero: MyHero }} />,

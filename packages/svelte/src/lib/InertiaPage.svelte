@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PagePayload } from '@lpb/core';
+  import type { PagePayload } from '@andmarruda/lpb-core';
   import LpbPage from './LpbPage.svelte';
 
   /**

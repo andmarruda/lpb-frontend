@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
-import { readEmbeddedPayload } from '@lpb/core';
-import { LpbPage } from '@lpb/react';
+import { readEmbeddedPayload } from '@andmarruda/lpb-core';
+import { LpbPage } from '@andmarruda/lpb-react';
 
 const payload = readEmbeddedPayload();
 createRoot(document.getElementById('lpb-app')!).render(<LpbPage payload={payload} />);
