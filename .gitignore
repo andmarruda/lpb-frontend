@@ -3,3 +3,7 @@ dist/
 coverage/
 .svelte-kit/
 *.tsbuildinfo
+e2e/.context/
+e2e/laravel/public/demo/build/
+e2e/test-results/
+e2e/playwright-report/

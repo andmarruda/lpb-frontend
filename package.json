@@ -18,8 +18,15 @@
   },
   "license": "MIT",
   "devDependencies": {
+    "@angular/common": "^20.3.34",
+    "@angular/compiler": "^20.3.34",
+    "@angular/compiler-cli": "^20.3.34",
+    "@angular/core": "^20.3.34",
+    "@angular/platform-browser": "^20.3.34",
     "@types/node": "^22.20.5",
     "jsdom": "^26.1.0",
+    "ng-packagr": "^20.3.2",
+    "rxjs": "^7.8.2",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"
   }

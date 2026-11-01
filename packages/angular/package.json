@@ -1,0 +1,30 @@
+{
+  "name": "@lpb/angular",
+  "version": "0.1.0",
+  "description": "Angular renderer of Laravel Page Builder pages",
+  "type": "module",
+  "scripts": {
+    "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lpb/core": "0.1.0",
+    "tslib": "^2.6.0"
+  },
+  "peerDependencies": {
+    "@angular/common": ">=18",
+    "@angular/core": ">=18"
+  },
+  "devDependencies": {
+    "@angular/common": "^20.3.34",
+    "@angular/compiler": "^20.3.34",
+    "@angular/compiler-cli": "^20.3.34",
+    "@angular/core": "^20.3.34",
+    "@angular/platform-browser": "^20.3.34",
+    "@lpb/conformance": "0.1.0",
+    "ng-packagr": "^20.3.2",
+    "rxjs": "^7.8.2"
+  },
+  "license": "MIT"
+}

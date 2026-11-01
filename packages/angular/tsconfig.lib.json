@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "outDir": "dist", "declaration": true, "experimentalDecorators": true, "useDefineForClassFields": false, "verbatimModuleSyntax": false, "isolatedModules": false, "types": [] },
+  "angularCompilerOptions": { "compilationMode": "partial", "strictTemplates": true },
+  "files": ["src/index.ts"]
+}
