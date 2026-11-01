@@ -22,6 +22,9 @@ const behaviors: Record<string, Behavior> = {
   lightbox: lightboxBehavior,
   form: formBehavior,
   'nav-menu': navMenuBehavior,
+  playlist: playlistBehavior,
+  reading: readingBehavior,
+  'off-canvas': offCanvasBehavior,
 };
 
 /** Registers a behaviour for elements with data-lpb="{name}". */
@@ -309,4 +312,57 @@ function navMenuBehavior(element: HTMLElement): Cleanup {
       .catch(() => {});
   }
   return () => { controller?.abort(); cleanups.forEach((c) => c()); };
+}
+
+function playlistBehavior(element: HTMLElement): Cleanup {
+  const stage = element.querySelector<HTMLElement>('.lpb-playlist__stage');
+  const items = Array.from(element.querySelectorAll<HTMLButtonElement>('.lpb-playlist__item'));
+  const cleanups: Cleanup[] = [];
+  items.forEach((item) => on(item, 'click', () => {
+    const src = item.dataset.src;
+    if (!stage || !src) return;
+    const player = document.createElement(item.dataset.kind === 'file' ? 'video' : 'iframe');
+    player.setAttribute('src', src);
+    if (player instanceof HTMLVideoElement) { player.controls = true; player.autoplay = true; player.playsInline = true; }
+    else { player.setAttribute('title', item.dataset.title ?? 'Video'); player.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen'); player.setAttribute('allowfullscreen', ''); player.setAttribute('frameborder', '0'); }
+    stage.replaceChildren(player);
+    items.forEach((other) => (other === item ? other.setAttribute('aria-current', 'true') : other.removeAttribute('aria-current')));
+  }, cleanups));
+  return () => cleanups.forEach((c) => c());
+}
+
+function readingBehavior(element: HTMLElement): Cleanup {
+  const bar = element.querySelector<SVGElement | HTMLElement>('.lpb-progress-tracker__bar');
+  const percent = element.querySelector<HTMLElement>('.lpb-progress-tracker__percent');
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    const value = scrollable > 0 ? Math.round(Math.min(1, Math.max(0, window.scrollY / scrollable)) * 100) : 100;
+    element.setAttribute('aria-valuenow', String(value));
+    if (bar instanceof SVGElement) bar.setAttribute('stroke-dashoffset', String(100 - value));
+    else if (bar) bar.style.width = `${value}%`;
+    if (percent) percent.textContent = `${value}%`;
+  };
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  update();
+  return () => { window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); cancelAnimationFrame(frame); };
+}
+
+function offCanvasBehavior(element: HTMLElement): Cleanup {
+  const dialog = element.querySelector<HTMLDialogElement>('dialog');
+  const cleanups: Cleanup[] = [];
+  if (!dialog) return () => {};
+  const open = element.querySelector('[data-lpb-open]');
+  const close = element.querySelector('[data-lpb-close]');
+  if (open) on(open, 'click', () => (dialog.showModal ? dialog.showModal() : dialog.setAttribute('open', '')), cleanups);
+  if (close) on(close, 'click', () => (dialog.close ? dialog.close() : dialog.removeAttribute('open')), cleanups);
+  // A click on the backdrop (outside the panel's box) closes it
+  on(dialog, 'click', (event: MouseEvent) => {
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close?.();
+  }, cleanups);
+  return () => cleanups.forEach((c) => c());
 }

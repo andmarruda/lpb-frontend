@@ -32,6 +32,23 @@ describe('LpbClient', () => {
     expect(error.errors[0].path).toBe('/blocks/0/type');
   });
 
+  it('uploads and replaces media as multipart', async () => {
+    const fetch = vi.fn().mockResolvedValue(json(201, { id: 5, url: '/storage/a.png' }));
+    const client = new LpbClient({ fetch });
+    const file = new File([new Uint8Array([1, 2])], 'a.png', { type: 'image/png' });
+
+    expect((await client.uploadMedia(file, { alt: 'A', disk: 'r2' })).id).toBe(5);
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe('/lpb/api/editor/media/upload');
+    expect(init.headers['Content-Type']).toBeUndefined();
+    expect((init.body as FormData).get('alt')).toBe('A');
+    expect((init.body as FormData).get('disk')).toBe('r2');
+    expect(((init.body as FormData).get('file') as File).name).toBe('a.png');
+
+    await client.replaceMedia(5, file);
+    expect(fetch.mock.calls[1][0]).toBe('/lpb/api/editor/media/5/replace');
+  });
+
   it('sends the XSRF cookie on writes', async () => {
     document.cookie = 'XSRF-TOKEN=abc%3D';
     const fetch = vi.fn().mockResolvedValue(json(200, { status: 'published', revision_id: 'r' }));

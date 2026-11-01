@@ -253,6 +253,92 @@
             }
         },
         {
+            "name": "author-box",
+            "version": 1,
+            "label": "Author box",
+            "category": "general",
+            "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "image": {
+                        "type": "object",
+                        "properties": {
+                            "$media": {
+                                "type": [
+                                    "integer",
+                                    "string"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "$media"
+                        ],
+                        "additionalProperties": false,
+                        "x-lpb-type": "media",
+                        "title": "Photo"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "title": "Name"
+                    },
+                    "role": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "title": "Title"
+                    },
+                    "bio": {
+                        "type": "string",
+                        "x-lpb-type": "richText",
+                        "title": "Biography"
+                    },
+                    "link": {
+                        "type": "object",
+                        "properties": {
+                            "url": {
+                                "type": "string",
+                                "maxLength": 2048
+                            },
+                            "target": {
+                                "enum": [
+                                    "_self",
+                                    "_blank"
+                                ]
+                            },
+                            "label": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "url"
+                        ],
+                        "additionalProperties": false,
+                        "x-lpb-type": "link",
+                        "title": "Link"
+                    },
+                    "link_text": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "title": "Link text"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "name"
+                ]
+            },
+            "example": {
+                "name": "Ana Souza",
+                "role": "Editor",
+                "bio": "<p>Writes about the web.</p>",
+                "link": {
+                    "url": "/team/ana"
+                },
+                "link_text": "All posts"
+            }
+        },
+        {
             "name": "blockquote",
             "version": 1,
             "label": "Blockquote",
@@ -1676,6 +1762,114 @@
             }
         },
         {
+            "name": "media-carousel",
+            "version": 1,
+            "label": "Media carousel",
+            "category": "media",
+            "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "slides": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "enum": [
+                                        "image",
+                                        "video"
+                                    ],
+                                    "default": "image"
+                                },
+                                "image": {
+                                    "type": "object",
+                                    "properties": {
+                                        "$media": {
+                                            "type": [
+                                                "integer",
+                                                "string"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "$media"
+                                    ],
+                                    "additionalProperties": false,
+                                    "x-lpb-type": "media"
+                                },
+                                "video_url": {
+                                    "type": "string",
+                                    "maxLength": 2048
+                                },
+                                "caption": {
+                                    "type": "string",
+                                    "maxLength": 300
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "title": "Slides"
+                    },
+                    "per_view": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6,
+                        "default": 3,
+                        "title": "Slides per view"
+                    },
+                    "autoplay": {
+                        "type": "boolean",
+                        "default": false,
+                        "title": "Autoplay"
+                    },
+                    "interval": {
+                        "type": "integer",
+                        "minimum": 1000,
+                        "maximum": 60000,
+                        "default": 5000,
+                        "title": "Interval (ms)"
+                    },
+                    "arrows": {
+                        "type": "boolean",
+                        "default": true,
+                        "title": "Arrows"
+                    },
+                    "dots": {
+                        "type": "boolean",
+                        "default": true,
+                        "title": "Dots"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "slides"
+                ]
+            },
+            "example": {
+                "slides": [
+                    {
+                        "type": "image",
+                        "image": {
+                            "$media": 1
+                        },
+                        "caption": "Photo"
+                    },
+                    {
+                        "type": "video",
+                        "video_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                    },
+                    {
+                        "type": "image",
+                        "image": {
+                            "$media": 2
+                        }
+                    }
+                ],
+                "per_view": 3
+            }
+        },
+        {
             "name": "nav-menu",
             "version": 1,
             "label": "Nav menu",
@@ -1718,6 +1912,51 @@
             "example": {
                 "location": "header",
                 "layout": "horizontal"
+            }
+        },
+        {
+            "name": "off-canvas",
+            "version": 1,
+            "label": "Off-canvas",
+            "category": "navigation",
+            "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "trigger_text": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "default": "Open",
+                        "title": "Button text"
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "title": "Panel title"
+                    },
+                    "content": {
+                        "type": "string",
+                        "x-lpb-type": "richText",
+                        "title": "Content"
+                    },
+                    "position": {
+                        "enum": [
+                            "left",
+                            "right"
+                        ],
+                        "default": "right",
+                        "title": "Side"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "trigger_text"
+                ]
+            },
+            "example": {
+                "trigger_text": "Menu",
+                "title": "Quick links",
+                "content": "<ul><li><a href=\"/\">Home</a></li><li><a href=\"/about\">About</a></li></ul>"
             }
         },
         {
@@ -1978,6 +2217,89 @@
             "example": {
                 "title": "Design",
                 "percent": 80
+            }
+        },
+        {
+            "name": "progress-tracker",
+            "version": 1,
+            "label": "Progress tracker",
+            "category": "navigation",
+            "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "enum": [
+                            "horizontal",
+                            "circular"
+                        ],
+                        "default": "horizontal",
+                        "title": "Type"
+                    },
+                    "position": {
+                        "enum": [
+                            "top",
+                            "bottom",
+                            "inline"
+                        ],
+                        "default": "top",
+                        "title": "Position"
+                    },
+                    "show_percent": {
+                        "type": "boolean",
+                        "default": false,
+                        "title": "Show percentage"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "example": {
+                "type": "horizontal",
+                "position": "top"
+            }
+        },
+        {
+            "name": "search-form",
+            "version": 1,
+            "label": "Search form",
+            "category": "forms",
+            "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "maxLength": 2048,
+                        "default": "/search",
+                        "title": "Search URL"
+                    },
+                    "param": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "maxLength": 40,
+                        "default": "q",
+                        "title": "Query parameter"
+                    },
+                    "placeholder": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "default": "Search\u2026",
+                        "title": "Placeholder"
+                    },
+                    "button_text": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "title": "Button text"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "action"
+                ]
+            },
+            "example": {
+                "action": "/search",
+                "placeholder": "Search the site"
             }
         },
         {
@@ -2604,6 +2926,127 @@
             }
         },
         {
+            "name": "text-path",
+            "version": 1,
+            "label": "Text path",
+            "category": "basic",
+            "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "text": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "title": "Text"
+                    },
+                    "shape": {
+                        "enum": [
+                            "wave",
+                            "arc",
+                            "circle",
+                            "line"
+                        ],
+                        "default": "wave",
+                        "title": "Path"
+                    },
+                    "font_size": {
+                        "type": "integer",
+                        "minimum": 8,
+                        "maximum": 200,
+                        "default": 24,
+                        "title": "Font size (px)"
+                    },
+                    "link": {
+                        "type": "object",
+                        "properties": {
+                            "url": {
+                                "type": "string",
+                                "maxLength": 2048
+                            },
+                            "target": {
+                                "enum": [
+                                    "_self",
+                                    "_blank"
+                                ]
+                            },
+                            "label": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "url"
+                        ],
+                        "additionalProperties": false,
+                        "x-lpb-type": "link",
+                        "title": "Link"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "text"
+                ]
+            },
+            "example": {
+                "text": "Text that follows a curve",
+                "shape": "wave"
+            }
+        },
+        {
+            "name": "toggle",
+            "version": 1,
+            "label": "Toggle",
+            "category": "basic",
+            "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "title": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                },
+                                "content": {
+                                    "type": "string",
+                                    "x-lpb-type": "richText"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "title"
+                            ]
+                        },
+                        "minItems": 1,
+                        "title": "Items"
+                    },
+                    "first_open": {
+                        "type": "boolean",
+                        "default": false,
+                        "title": "Open the first item"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "items"
+                ]
+            },
+            "example": {
+                "items": [
+                    {
+                        "title": "Shipping",
+                        "content": "<p>Ships in 2 days.</p>"
+                    },
+                    {
+                        "title": "Returns",
+                        "content": "<p>30 days to return.</p>"
+                    }
+                ]
+            }
+        },
+        {
             "name": "video",
             "version": 1,
             "label": "Video",
@@ -2702,6 +3145,109 @@
                 "source": "youtube",
                 "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
                 "aspect_ratio": "16:9"
+            }
+        },
+        {
+            "name": "video-playlist",
+            "version": 1,
+            "label": "Video playlist",
+            "category": "media",
+            "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "title": "Title"
+                    },
+                    "videos": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "title": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                },
+                                "source": {
+                                    "enum": [
+                                        "youtube",
+                                        "vimeo",
+                                        "file"
+                                    ]
+                                },
+                                "url": {
+                                    "type": "string",
+                                    "maxLength": 2048
+                                },
+                                "file": {
+                                    "type": "object",
+                                    "properties": {
+                                        "$media": {
+                                            "type": [
+                                                "integer",
+                                                "string"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "$media"
+                                    ],
+                                    "additionalProperties": false,
+                                    "x-lpb-type": "media"
+                                },
+                                "thumbnail": {
+                                    "type": "object",
+                                    "properties": {
+                                        "$media": {
+                                            "type": [
+                                                "integer",
+                                                "string"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "$media"
+                                    ],
+                                    "additionalProperties": false,
+                                    "x-lpb-type": "media"
+                                },
+                                "duration": {
+                                    "type": "string",
+                                    "maxLength": 20
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "title",
+                                "source"
+                            ]
+                        },
+                        "minItems": 1,
+                        "title": "Videos"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "videos"
+                ]
+            },
+            "example": {
+                "title": "Getting started",
+                "videos": [
+                    {
+                        "title": "Introduction",
+                        "source": "youtube",
+                        "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                        "duration": "3:32"
+                    },
+                    {
+                        "title": "Second part",
+                        "source": "vimeo",
+                        "url": "https://vimeo.com/76979871"
+                    }
+                ]
             }
         }
     ]

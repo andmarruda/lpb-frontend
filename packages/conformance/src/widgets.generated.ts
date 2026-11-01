@@ -65,6 +65,21 @@ export const widgetDefinitions = [
     }
   },
   {
+    "name": "author-box",
+    "version": 1,
+    "label": "Author box",
+    "category": "general",
+    "example": {
+      "name": "Ana Souza",
+      "role": "Editor",
+      "bio": "<p>Writes about the web.</p>",
+      "link": {
+        "url": "/team/ana"
+      },
+      "link_text": "All posts"
+    }
+  },
+  {
     "name": "blockquote",
     "version": 1,
     "label": "Blockquote",
@@ -343,6 +358,34 @@ export const widgetDefinitions = [
     }
   },
   {
+    "name": "media-carousel",
+    "version": 1,
+    "label": "Media carousel",
+    "category": "media",
+    "example": {
+      "slides": [
+        {
+          "type": "image",
+          "image": {
+            "$media": 1
+          },
+          "caption": "Photo"
+        },
+        {
+          "type": "video",
+          "video_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        },
+        {
+          "type": "image",
+          "image": {
+            "$media": 2
+          }
+        }
+      ],
+      "per_view": 3
+    }
+  },
+  {
     "name": "nav-menu",
     "version": 1,
     "label": "Nav menu",
@@ -350,6 +393,17 @@ export const widgetDefinitions = [
     "example": {
       "location": "header",
       "layout": "horizontal"
+    }
+  },
+  {
+    "name": "off-canvas",
+    "version": 1,
+    "label": "Off-canvas",
+    "category": "navigation",
+    "example": {
+      "trigger_text": "Menu",
+      "title": "Quick links",
+      "content": "<ul><li><a href=\"/\">Home</a></li><li><a href=\"/about\">About</a></li></ul>"
     }
   },
   {
@@ -402,6 +456,26 @@ export const widgetDefinitions = [
     "example": {
       "title": "Design",
       "percent": 80
+    }
+  },
+  {
+    "name": "progress-tracker",
+    "version": 1,
+    "label": "Progress tracker",
+    "category": "navigation",
+    "example": {
+      "type": "horizontal",
+      "position": "top"
+    }
+  },
+  {
+    "name": "search-form",
+    "version": 1,
+    "label": "Search form",
+    "category": "forms",
+    "example": {
+      "action": "/search",
+      "placeholder": "Search the site"
     }
   },
   {
@@ -554,6 +628,34 @@ export const widgetDefinitions = [
     }
   },
   {
+    "name": "text-path",
+    "version": 1,
+    "label": "Text path",
+    "category": "basic",
+    "example": {
+      "text": "Text that follows a curve",
+      "shape": "wave"
+    }
+  },
+  {
+    "name": "toggle",
+    "version": 1,
+    "label": "Toggle",
+    "category": "basic",
+    "example": {
+      "items": [
+        {
+          "title": "Shipping",
+          "content": "<p>Ships in 2 days.</p>"
+        },
+        {
+          "title": "Returns",
+          "content": "<p>30 days to return.</p>"
+        }
+      ]
+    }
+  },
+  {
     "name": "video",
     "version": 1,
     "label": "Video",
@@ -562,6 +664,28 @@ export const widgetDefinitions = [
       "source": "youtube",
       "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
       "aspect_ratio": "16:9"
+    }
+  },
+  {
+    "name": "video-playlist",
+    "version": 1,
+    "label": "Video playlist",
+    "category": "media",
+    "example": {
+      "title": "Getting started",
+      "videos": [
+        {
+          "title": "Introduction",
+          "source": "youtube",
+          "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          "duration": "3:32"
+        },
+        {
+          "title": "Second part",
+          "source": "vimeo",
+          "url": "https://vimeo.com/76979871"
+        }
+      ]
     }
   }
 ] as const;

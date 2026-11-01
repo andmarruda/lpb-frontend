@@ -6,7 +6,7 @@ const render = (name: string, config: Record<string, unknown>) => renderToString
 
 describe('built-in widgets', () => {
   it('has a renderer for every widget of the Laravel library', () => {
-    expect(widgets.length).toBe(40);
+    expect(widgets.length).toBe(48);
     expect(widgets.map((w) => w.name).filter((name) => !builtInWidgets[name])).toEqual([]);
   });
 

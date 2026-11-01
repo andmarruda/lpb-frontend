@@ -6,6 +6,7 @@ const PROPS: Record<string, string> = {
   class: 'className', for: 'htmlFor', tabindex: 'tabIndex', frameborder: 'frameBorder', allowfullscreen: 'allowFullScreen',
   referrerpolicy: 'referrerPolicy', playsinline: 'playsInline', autoplay: 'autoPlay', novalidate: 'noValidate', readonly: 'readOnly',
   colspan: 'colSpan', rowspan: 'rowSpan', maxlength: 'maxLength', crossorigin: 'crossOrigin', srcset: 'srcSet', datetime: 'dateTime',
+  autocomplete: 'autoComplete', 'stroke-dasharray': 'strokeDasharray', 'stroke-dashoffset': 'strokeDashoffset',
   'stroke-width': 'strokeWidth', 'stroke-linecap': 'strokeLinecap', 'stroke-linejoin': 'strokeLinejoin', 'fill-rule': 'fillRule', 'clip-rule': 'clipRule',
 };
 

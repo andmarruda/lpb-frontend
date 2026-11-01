@@ -46,6 +46,19 @@ export interface WidgetDefinition {
   example: Record<string, unknown>;
 }
 
+export interface MediaRecord {
+  id: string | number;
+  disk: string;
+  path: string;
+  filename: string;
+  mime_type: string;
+  size: number;
+  meta: Record<string, unknown> | null;
+  collection: string | null;
+  /** Public URL of the file */
+  url: string | null;
+}
+
 export interface TreeError {
   path: string;
   message: string;
@@ -155,6 +168,29 @@ export class LpbClient {
     return this.request<WorkingTree>('POST', `/editor/pages/${id}/restore/${revisionId}`, { expected_version: expectedVersion }) as Promise<WorkingTree>;
   }
 
+  /**
+   * Upload an image, video or audio file. It goes to the configured media
+   * disk (local, S3, R2, ... or the database) unless `disk` names another
+   * allowed one. Reference it in widget configs as {"$media": record.id}.
+   */
+  uploadMedia(file: Blob, options: { filename?: string; alt?: string; collection?: string; disk?: string } = {}): Promise<MediaRecord> {
+    const form = new FormData();
+    form.append('file', file, options.filename ?? (file instanceof File ? file.name : 'upload'));
+    for (const key of ['alt', 'collection', 'disk'] as const) if (options[key]) form.append(key, options[key]!);
+    return this.request<MediaRecord>('POST', '/editor/media/upload', form) as Promise<MediaRecord>;
+  }
+
+  /** Replace the file of a media record; every page using it shows the new file. */
+  replaceMedia(id: string | number, file: Blob, filename?: string): Promise<MediaRecord> {
+    const form = new FormData();
+    form.append('file', file, filename ?? (file instanceof File ? file.name : 'upload'));
+    return this.request<MediaRecord>('POST', `/editor/media/${id}/replace`, form) as Promise<MediaRecord>;
+  }
+
+  async deleteMedia(id: string | number): Promise<void> {
+    await this.request('DELETE', `/editor/media/${id}`);
+  }
+
   previewToken(id: string): Promise<{ url: string; expires_at: string }> {
     return this.request('POST', `/editor/pages/${id}/preview-token`) as Promise<{ url: string; expires_at: string }>;
   }
@@ -162,11 +198,12 @@ export class LpbClient {
   private async request<T>(method: string, path: string, body?: unknown, nullOn404 = false): Promise<T | null> {
     const url = /^https?:\/\//.test(path) || path.startsWith(this.baseUrl) ? path : `${this.baseUrl}${path}`;
     const headers: Record<string, string> = { Accept: 'application/json', ...this.options.headers };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
     const xsrf = method !== 'GET' ? xsrfToken() : null;
     if (xsrf) headers['X-XSRF-TOKEN'] = xsrf;
 
-    const response = await this.fetcher(url, { method, headers, credentials: this.options.credentials ?? 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
+    const response = await this.fetcher(url, { method, headers, credentials: this.options.credentials ?? 'same-origin', body: body === undefined ? undefined : multipart ? (body as FormData) : JSON.stringify(body) });
     if (response.status === 204) return null;
     const data = await response.json().catch(() => null);
     if (response.ok) return data as T;

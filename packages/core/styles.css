@@ -304,3 +304,53 @@
 .lpb-hotspot__marker::-webkit-details-marker { display: none; }
 .lpb-hotspot__tooltip { position: absolute; top: 2.25em; left: 50%; transform: translateX(-50%); width: max-content; max-width: 240px; padding: .75em 1em; background: #fff; color: var(--lpb-color-text); border-radius: var(--lpb-radius); box-shadow: 0 8px 24px rgb(0 0 0 / .15); z-index: 5; }
 .lpb-hotspot__tooltip p { margin: .25em 0 0; }
+
+/* Toggle, text path */
+.lpb-visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.lpb-text-path { width: 100%; height: auto; overflow: visible; fill: currentColor; }
+.lpb-text-path a { fill: var(--lpb-color-primary); }
+
+/* Video playlist */
+.lpb-playlist { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--lpb-gap); }
+.lpb-playlist__list { border: 1px solid var(--lpb-color-border); border-radius: var(--lpb-radius); overflow: auto; max-height: 420px; }
+.lpb-playlist__title { margin: 0; padding: .75em 1em; font-weight: 600; border-bottom: 1px solid var(--lpb-color-border); }
+.lpb-playlist__list ol { list-style: none; margin: 0; padding: 0; }
+.lpb-playlist__item { display: flex; gap: .75em; align-items: center; width: 100%; padding: .65em 1em; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+.lpb-playlist__item[aria-current="true"] { background: color-mix(in srgb, var(--lpb-color-primary) 10%, transparent); color: var(--lpb-color-primary); }
+.lpb-playlist__item img { width: 64px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; }
+.lpb-playlist__number { width: 1.75em; text-align: center; color: var(--lpb-color-muted); }
+.lpb-playlist__label { flex: 1; }
+.lpb-playlist__duration { color: var(--lpb-color-muted); font-size: .85em; font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) { .lpb-playlist { grid-template-columns: 1fr; } }
+
+/* Progress tracker */
+.lpb-progress-tracker--horizontal { height: 4px; background: var(--lpb-color-border); }
+.lpb-progress-tracker--horizontal .lpb-progress-tracker__bar { height: 100%; background: var(--lpb-color-primary); position: relative; }
+.lpb-progress-tracker--horizontal .lpb-progress-tracker__percent { position: absolute; right: 0; top: 6px; font-size: .75em; }
+.lpb-progress-tracker--top, .lpb-progress-tracker--bottom { position: fixed; left: 0; right: 0; z-index: 50; }
+.lpb-progress-tracker--top { top: 0; }
+.lpb-progress-tracker--bottom { bottom: 0; }
+.lpb-progress-tracker--circular { display: inline-flex; align-items: center; gap: .5em; }
+.lpb-progress-tracker--circular.lpb-progress-tracker--top, .lpb-progress-tracker--circular.lpb-progress-tracker--bottom { left: auto; right: 16px; }
+.lpb-progress-tracker--circular.lpb-progress-tracker--top { top: 16px; }
+.lpb-progress-tracker--circular.lpb-progress-tracker--bottom { bottom: 16px; }
+.lpb-progress-tracker__track { stroke: var(--lpb-color-border); }
+.lpb-progress-tracker--circular .lpb-progress-tracker__bar { stroke: var(--lpb-color-primary); transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 100ms linear; }
+
+/* Search, author box */
+.lpb-search { display: flex; gap: .5em; }
+.lpb-search input { flex: 1; min-width: 0; }
+.lpb-author { display: flex; gap: 1.25em; align-items: flex-start; padding: 1.25em; border: 1px solid var(--lpb-color-border); border-radius: var(--lpb-radius); }
+.lpb-author__photo { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; }
+.lpb-author__body { flex: 1; display: flex; flex-direction: column; gap: .35em; }
+.lpb-author__name { margin: 0; font-weight: 700; font-size: 1.1em; }
+.lpb-author__role { margin: 0; color: var(--lpb-color-muted); }
+.lpb-author__link { color: var(--lpb-color-primary); font-weight: 600; }
+
+/* Off-canvas */
+.lpb-off-canvas__panel { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(360px, 90vw); height: 100%; max-height: none; padding: 1.25em; border: 0; background: #fff; color: var(--lpb-color-text); box-shadow: 0 0 32px rgb(0 0 0 / .2); }
+.lpb-off-canvas__panel--left { inset: 0 auto 0 0; }
+.lpb-off-canvas__panel::backdrop { background: rgb(15 23 42 / .45); }
+.lpb-off-canvas__header { display: flex; justify-content: space-between; align-items: center; gap: 1em; margin-bottom: 1em; }
+.lpb-off-canvas__title { margin: 0; font-weight: 700; }
+.lpb-off-canvas__close { border: 0; background: none; font-size: 1.25em; cursor: pointer; color: inherit; }

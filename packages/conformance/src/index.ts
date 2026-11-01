@@ -104,7 +104,7 @@ function serialize(node: Node): string {
 }
 
 const BOOLEAN = new Set(['hidden', 'open', 'disabled', 'required', 'controls', 'autoplay', 'muted', 'loop', 'playsinline', 'allowfullscreen', 'novalidate', 'checked', 'selected', 'readonly', 'multiple']);
-const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr', 'path']);
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
 // Through the CSSOM, so colours and spacing are spelled alike whichever way the style was set
 function normalizeStyle(element: Element, style: string): string {

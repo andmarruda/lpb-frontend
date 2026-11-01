@@ -72,6 +72,22 @@ export interface AudioConfig {
   loop?: boolean;
 }
 
+/** author-box, schema version 1 */
+export interface AuthorBoxConfig {
+  /** Photo */
+  image?: LpbMedia | null;
+  /** Name */
+  name: string;
+  /** Title */
+  role?: string;
+  /** Biography */
+  bio?: string;
+  /** Link */
+  link?: LpbLink;
+  /** Link text */
+  link_text?: string;
+}
+
 /** blockquote, schema version 1 */
 export interface BlockquoteConfig {
   /** Quote */
@@ -357,6 +373,27 @@ export interface MapConfig {
   height?: number;
 }
 
+/** media-carousel, schema version 1 */
+export interface MediaCarouselConfig {
+  /** Slides */
+  slides: {
+    type?: "image" | "video";
+    image?: LpbMedia | null;
+    video_url?: string;
+    caption?: string;
+  }[];
+  /** Slides per view */
+  per_view?: number;
+  /** Autoplay */
+  autoplay?: boolean;
+  /** Interval (ms) */
+  interval?: number;
+  /** Arrows */
+  arrows?: boolean;
+  /** Dots */
+  dots?: boolean;
+}
+
 /** nav-menu, schema version 1 */
 export interface NavMenuConfig {
   /** Location of a menu, loaded from the delivery API */
@@ -365,6 +402,18 @@ export interface NavMenuConfig {
   layout?: "horizontal" | "vertical" | "dropdown";
   /** Alignment */
   align?: "left" | "center" | "right" | "justify";
+}
+
+/** off-canvas, schema version 1 */
+export interface OffCanvasConfig {
+  /** Button text */
+  trigger_text: string;
+  /** Panel title */
+  title?: string;
+  /** Content */
+  content?: string;
+  /** Side */
+  position?: "left" | "right";
 }
 
 /** price-list, schema version 1 */
@@ -416,6 +465,28 @@ export interface ProgressBarConfig {
   type?: "info" | "success" | "warning" | "danger";
   /** Show percentage */
   show_percent?: boolean;
+}
+
+/** progress-tracker, schema version 1 */
+export interface ProgressTrackerConfig {
+  /** Type */
+  type?: "horizontal" | "circular";
+  /** Position */
+  position?: "top" | "bottom" | "inline";
+  /** Show percentage */
+  show_percent?: boolean;
+}
+
+/** search-form, schema version 1 */
+export interface SearchFormConfig {
+  /** Search URL */
+  action: string;
+  /** Query parameter */
+  param?: string;
+  /** Placeholder */
+  placeholder?: string;
+  /** Button text */
+  button_text?: string;
 }
 
 /** share-buttons, schema version 1 */
@@ -545,6 +616,29 @@ export interface TextConfig {
   content: string;
 }
 
+/** text-path, schema version 1 */
+export interface TextPathConfig {
+  /** Text */
+  text: string;
+  /** Path */
+  shape?: "wave" | "arc" | "circle" | "line";
+  /** Font size (px) */
+  font_size?: number;
+  /** Link */
+  link?: LpbLink;
+}
+
+/** toggle, schema version 1 */
+export interface ToggleConfig {
+  /** Items */
+  items: {
+    title: string;
+    content?: string;
+  }[];
+  /** Open the first item */
+  first_open?: boolean;
+}
+
 /** video, schema version 1 */
 export interface VideoConfig {
   /** Source */
@@ -567,12 +661,28 @@ export interface VideoConfig {
   controls?: boolean;
 }
 
+/** video-playlist, schema version 1 */
+export interface VideoPlaylistConfig {
+  /** Title */
+  title?: string;
+  /** Videos */
+  videos: {
+    title: string;
+    source: "youtube" | "vimeo" | "file";
+    url?: string;
+    file?: LpbMedia | null;
+    thumbnail?: LpbMedia | null;
+    duration?: string;
+  }[];
+}
+
 export interface LpbWidgetConfigs {
   "accordion": AccordionConfig;
   "alert": AlertConfig;
   "anchor": AnchorConfig;
   "animated-headline": AnimatedHeadlineConfig;
   "audio": AudioConfig;
+  "author-box": AuthorBoxConfig;
   "blockquote": BlockquoteConfig;
   "button": ButtonConfig;
   "call-to-action": CallToActionConfig;
@@ -593,10 +703,14 @@ export interface LpbWidgetConfigs {
   "image-box": ImageBoxConfig;
   "image-carousel": ImageCarouselConfig;
   "map": MapConfig;
+  "media-carousel": MediaCarouselConfig;
   "nav-menu": NavMenuConfig;
+  "off-canvas": OffCanvasConfig;
   "price-list": PriceListConfig;
   "price-table": PriceTableConfig;
   "progress-bar": ProgressBarConfig;
+  "progress-tracker": ProgressTrackerConfig;
+  "search-form": SearchFormConfig;
   "share-buttons": ShareButtonsConfig;
   "slides": SlidesConfig;
   "social-icons": SocialIconsConfig;
@@ -607,5 +721,8 @@ export interface LpbWidgetConfigs {
   "testimonial": TestimonialConfig;
   "testimonial-carousel": TestimonialCarouselConfig;
   "text": TextConfig;
+  "text-path": TextPathConfig;
+  "toggle": ToggleConfig;
   "video": VideoConfig;
+  "video-playlist": VideoPlaylistConfig;
 }

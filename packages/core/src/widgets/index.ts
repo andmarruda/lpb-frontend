@@ -4,6 +4,7 @@ import { form } from './forms.js';
 import { animatedHeadline, callToAction, countdown, flipBox, priceList, priceTable, shareButtons } from './marketing.js';
 import { gallery, hotspot, imageCarousel, slides, testimonialCarousel } from './media.js';
 import { navMenu, tableOfContents } from './navigation.js';
+import { authorBox, mediaCarousel, offCanvas, progressTracker, searchForm, textPath, toggle, videoPlaylist } from './extra.js';
 
 /** Renderers of the built-in widget library, by widget name. */
 export const builtInWidgets: Record<string, WidgetRenderer> = {
@@ -14,6 +15,8 @@ export const builtInWidgets: Record<string, WidgetRenderer> = {
   'price-list': priceList, 'flip-box': flipBox, countdown, 'animated-headline': animatedHeadline, blockquote,
   'share-buttons': shareButtons, 'nav-menu': navMenu, slides, 'testimonial-carousel': testimonialCarousel,
   'table-of-contents': tableOfContents, form, 'code-highlight': codeHighlight, hotspot,
+  toggle, 'text-path': textPath, 'video-playlist': videoPlaylist, 'media-carousel': mediaCarousel,
+  'progress-tracker': progressTracker, 'search-form': searchForm, 'author-box': authorBox, 'off-canvas': offCanvas,
 };
 
 export { createContext, type RenderOptions, type WidgetContext, type WidgetRenderer } from './context.js';

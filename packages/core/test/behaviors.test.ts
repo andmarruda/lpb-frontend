@@ -63,6 +63,29 @@ describe('enhance', () => {
     expect(Array.from(document.querySelectorAll('.lpb-toc a')).map((a) => a.getAttribute('href'))).toEqual(['#first-section', '#first-section-2']);
   });
 
+  it('switches playlist videos, opens the off-canvas panel and tracks reading progress', () => {
+    document.body.innerHTML = '<div class="lpb-page">'
+      + renderToString(renderWidget(instance('video-playlist', { videos: [{ title: 'One', source: 'youtube', url: 'https://youtu.be/aaaaaaaaaaa' }, { title: 'Two', source: 'vimeo', url: 'https://vimeo.com/123' }] })))
+      + renderToString(renderWidget(instance('off-canvas', { trigger_text: 'Menu', content: '<p>Panel</p>' })))
+      + renderToString(renderWidget(instance('progress-tracker', { position: 'inline', show_percent: true })))
+      + '</div>';
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.removeAttribute('open'); };
+    enhance(document.body);
+
+    expect(document.querySelector('.lpb-playlist__stage iframe')!.getAttribute('src')).toContain('youtube-nocookie.com/embed/aaaaaaaaaaa');
+    (document.querySelectorAll<HTMLElement>('.lpb-playlist__item')[1]).click();
+    expect(document.querySelector('.lpb-playlist__stage iframe')!.getAttribute('src')).toBe('https://player.vimeo.com/video/123');
+    expect(document.querySelectorAll('.lpb-playlist__item')[1].getAttribute('aria-current')).toBe('true');
+
+    (document.querySelector('[data-lpb-open]') as HTMLElement).click();
+    expect(document.querySelector('dialog')!.hasAttribute('open')).toBe(true);
+    (document.querySelector('[data-lpb-close]') as HTMLElement).click();
+    expect(document.querySelector('dialog')!.hasAttribute('open')).toBe(false);
+
+    expect(document.querySelector('.lpb-progress-tracker')!.getAttribute('aria-valuenow')).toMatch(/^\d+$/);
+  });
+
   it('does not enhance twice and is a no-op without a root', () => {
     const root = mount('tabs', { items: [{ title: 'A' }] });
     enhance(root);

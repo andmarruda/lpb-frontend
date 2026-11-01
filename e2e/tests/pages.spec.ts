@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { FRAMEWORKS, open } from './helpers';
 
-const WIDGETS = ['heading', 'text', 'image', 'button', 'divider', 'spacer', 'icon', 'video', 'audio', 'html', 'map', 'alert', 'star-rating', 'counter', 'progress-bar', 'icon-box', 'image-box', 'icon-list', 'testimonial', 'tabs', 'accordion', 'social-icons', 'gallery', 'image-carousel', 'anchor', 'call-to-action', 'price-table', 'price-list', 'flip-box', 'countdown', 'animated-headline', 'blockquote', 'share-buttons', 'nav-menu', 'slides', 'testimonial-carousel', 'table-of-contents', 'form', 'code-highlight', 'hotspot'];
+const WIDGETS = ['heading', 'text', 'image', 'button', 'divider', 'spacer', 'icon', 'video', 'audio', 'html', 'map', 'alert', 'star-rating', 'counter', 'progress-bar', 'icon-box', 'image-box', 'icon-list', 'testimonial', 'tabs', 'accordion', 'social-icons', 'gallery', 'image-carousel', 'anchor', 'call-to-action', 'price-table', 'price-list', 'flip-box', 'countdown', 'animated-headline', 'blockquote', 'share-buttons', 'nav-menu', 'slides', 'testimonial-carousel', 'table-of-contents', 'form', 'code-highlight', 'hotspot', 'toggle', 'text-path', 'video-playlist', 'media-carousel', 'progress-tracker', 'search-form', 'author-box', 'off-canvas'];
 
 test('the head is rendered on the server @mobile', async ({ request }) => {
   const html = await (await request.get('/react/widgets')).text();
@@ -78,6 +78,29 @@ for (const framework of FRAMEWORKS) {
       await expect(toc.getByRole('link', { name: 'Price table' })).toBeAttached();
       await toc.getByRole('link', { name: 'Price table' }).click();
       await expect(page).toHaveURL(/#price-table/);
+    });
+
+    test('playlist, toggle, off-canvas and the reading progress respond', async ({ page }) => {
+      await open(page, `/${framework}/widgets`, framework);
+      const playlist = page.locator('[data-lpb-widget="video-playlist"]');
+      await playlist.getByRole('button', { name: /Second part/ }).click();
+      await expect(playlist.locator('.lpb-playlist__stage iframe')).toHaveAttribute('src', 'https://player.vimeo.com/video/76979871');
+
+      const toggle = page.locator('[data-lpb-widget="toggle"]');
+      await toggle.getByText('Shipping').click();
+      await toggle.getByText('Returns').click();
+      await expect(toggle.locator('details[open]')).toHaveCount(2);
+
+      const offCanvas = page.locator('[data-lpb-widget="off-canvas"]');
+      await offCanvas.getByRole('button', { name: 'Menu' }).click();
+      await expect(offCanvas.getByRole('dialog')).toBeVisible();
+      await offCanvas.getByRole('button', { name: 'Close' }).click();
+      await expect(offCanvas.getByRole('dialog')).toBeHidden();
+
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(page.locator('[data-lpb-widget="progress-tracker"] [role="progressbar"]')).toHaveAttribute('aria-valuenow', '100');
+      await expect(page.locator('[data-lpb-widget="text-path"] textPath')).toHaveText('Text that follows a curve');
+      await expect(page.locator('[data-lpb-widget="search-form"] input[type="search"]')).toHaveAttribute('name', 'q');
     });
 
     test('the form posts to the application and shows the success message', async ({ page }) => {
