@@ -4,6 +4,7 @@
  * CSS variables (var(--lpb-{token})).
  */
 import { DEFAULT_BREAKPOINTS, type Block, type Breakpoints, type CssValue, type StyleVariant } from './types.js';
+import { scrollytellingCss } from './widgets/scrollytelling.js';
 
 /** Scoped class of a node; only [a-z0-9] survive, so ids cannot alter a selector. */
 export function nodeClass(id: string): string {
@@ -42,12 +43,16 @@ export function variantsCss(id: string, variants: StyleVariant[], breakpoints: B
   return rules.map(({ width, css }) => (width === null ? css : `@media (max-width:${width}px){${css}}`)).join('');
 }
 
-/** CSS of every block and widget of a tree. */
+/** CSS of every block and widget of a tree, including widget CSS that depends on breakpoints. */
 export function treeCss(blocks: Block[], breakpoints: Breakpoints = DEFAULT_BREAKPOINTS): string {
   let css = '';
   for (const block of blocks) {
     css += variantsCss(block.id, block.styles ?? [], breakpoints);
-    for (const widget of block.widgets ?? []) css += variantsCss(widget.id, widget.styles ?? [], breakpoints);
+    for (const widget of block.widgets ?? []) {
+      css += variantsCss(widget.id, widget.styles ?? [], breakpoints);
+      // Per-step image placement of scrollytelling widgets depends on breakpoints (ADR 14)
+      if (widget.widget === 'scrollytelling') css += scrollytellingCss(`.${nodeClass(widget.id)}`, widget.config, breakpoints);
+    }
     css += treeCss(block.children ?? [], breakpoints);
   }
   return css;

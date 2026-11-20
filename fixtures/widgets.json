@@ -2280,6 +2280,265 @@
             }
         },
         {
+            "name": "scrollytelling",
+            "version": 1,
+            "label": "Scrollytelling",
+            "category": "media",
+            "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "direction": {
+                        "enum": [
+                            "vertical",
+                            "horizontal"
+                        ],
+                        "default": "vertical",
+                        "title": "Scroll direction"
+                    },
+                    "layout": {
+                        "enum": [
+                            "side",
+                            "overlay"
+                        ],
+                        "default": "side",
+                        "title": "Layout",
+                        "description": "Side: text next to the image. Overlay: text over the image."
+                    },
+                    "text_side": {
+                        "enum": [
+                            "start",
+                            "end"
+                        ],
+                        "default": "start",
+                        "title": "Text side"
+                    },
+                    "transition": {
+                        "enum": [
+                            "fade",
+                            "slide",
+                            "none"
+                        ],
+                        "default": "fade",
+                        "title": "Image transition"
+                    },
+                    "transition_duration": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 3000,
+                        "default": 400,
+                        "title": "Transition (ms)"
+                    },
+                    "background_color": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "pattern": "^(?!.*/\\*)[^;{}<>\\\\\\n]*$"
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "$var": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                    }
+                                },
+                                "required": [
+                                    "$var"
+                                ],
+                                "additionalProperties": false
+                            }
+                        ],
+                        "x-lpb-type": "color",
+                        "title": "Background colour"
+                    },
+                    "progress": {
+                        "type": "boolean",
+                        "default": false,
+                        "title": "Show progress"
+                    },
+                    "steps": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "image": {
+                                    "type": "object",
+                                    "properties": {
+                                        "$media": {
+                                            "type": [
+                                                "integer",
+                                                "string"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "$media"
+                                    ],
+                                    "additionalProperties": false,
+                                    "x-lpb-type": "media",
+                                    "title": "Image",
+                                    "description": "Transparent WebP or AVIF keeps cut-out images small."
+                                },
+                                "text": {
+                                    "type": "string",
+                                    "x-lpb-type": "richText",
+                                    "maxLength": 5000,
+                                    "title": "Text"
+                                },
+                                "background_color": {
+                                    "anyOf": [
+                                        {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 40,
+                                            "pattern": "^(?!.*/\\*)[^;{}<>\\\\\\n]*$"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "$var": {
+                                                    "type": "string",
+                                                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                                }
+                                            },
+                                            "required": [
+                                                "$var"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    ],
+                                    "x-lpb-type": "color",
+                                    "title": "Background colour"
+                                },
+                                "placements": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "breakpoint": {
+                                                "type": "string",
+                                                "maxLength": 40,
+                                                "title": "Breakpoint",
+                                                "description": "Leave empty for all sizes."
+                                            },
+                                            "anchor": {
+                                                "enum": [
+                                                    "top-left",
+                                                    "top",
+                                                    "top-right",
+                                                    "left",
+                                                    "center",
+                                                    "right",
+                                                    "bottom-left",
+                                                    "bottom",
+                                                    "bottom-right"
+                                                ],
+                                                "default": "center",
+                                                "title": "Anchor"
+                                            },
+                                            "offset_x": {
+                                                "type": "string",
+                                                "maxLength": 12,
+                                                "pattern": "^-?\\d{1,4}(\\.\\d{1,2})?(px|%|vw|vh|rem)?$",
+                                                "default": "0",
+                                                "title": "Offset X"
+                                            },
+                                            "offset_y": {
+                                                "type": "string",
+                                                "maxLength": 12,
+                                                "pattern": "^-?\\d{1,4}(\\.\\d{1,2})?(px|%|vw|vh|rem)?$",
+                                                "default": "0",
+                                                "title": "Offset Y"
+                                            },
+                                            "width": {
+                                                "type": "string",
+                                                "maxLength": 12,
+                                                "pattern": "^-?\\d{1,4}(\\.\\d{1,2})?(px|%|vw|vh|rem)?$",
+                                                "default": "80%",
+                                                "title": "Width"
+                                            },
+                                            "fit": {
+                                                "enum": [
+                                                    "contain",
+                                                    "cover"
+                                                ],
+                                                "default": "contain",
+                                                "title": "Fit"
+                                            }
+                                        },
+                                        "additionalProperties": false
+                                    },
+                                    "maxItems": 4,
+                                    "title": "Image placement"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "image"
+                            ]
+                        },
+                        "minItems": 2,
+                        "maxItems": 30,
+                        "title": "Steps"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "steps"
+                ]
+            },
+            "example": {
+                "direction": "vertical",
+                "background_color": "#0f172a",
+                "steps": [
+                    {
+                        "image": {
+                            "$media": 1
+                        },
+                        "text": "<h3>Where it starts</h3><p>The first chapter of the story.</p>",
+                        "placements": [
+                            {
+                                "anchor": "center",
+                                "width": "70%"
+                            },
+                            {
+                                "breakpoint": "mobile",
+                                "anchor": "bottom",
+                                "width": "100%"
+                            }
+                        ]
+                    },
+                    {
+                        "image": {
+                            "$media": 2
+                        },
+                        "text": "<p>The image changes at each step.</p>",
+                        "background_color": "#1e3a8a",
+                        "placements": [
+                            {
+                                "anchor": "bottom-right",
+                                "offset_x": "-5%",
+                                "offset_y": "-5%",
+                                "width": "50%"
+                            }
+                        ]
+                    },
+                    {
+                        "image": {
+                            "$media": 3
+                        },
+                        "text": "<p>And ends here.</p>",
+                        "background_color": {
+                            "$var": "color-primary"
+                        }
+                    }
+                ]
+            }
+        },
+        {
             "name": "search-form",
             "version": 1,
             "label": "Search form",

@@ -469,6 +469,59 @@ export const widgetDefinitions = [
     }
   },
   {
+    "name": "scrollytelling",
+    "version": 1,
+    "label": "Scrollytelling",
+    "category": "media",
+    "example": {
+      "direction": "vertical",
+      "background_color": "#0f172a",
+      "steps": [
+        {
+          "image": {
+            "$media": 1
+          },
+          "text": "<h3>Where it starts</h3><p>The first chapter of the story.</p>",
+          "placements": [
+            {
+              "anchor": "center",
+              "width": "70%"
+            },
+            {
+              "breakpoint": "mobile",
+              "anchor": "bottom",
+              "width": "100%"
+            }
+          ]
+        },
+        {
+          "image": {
+            "$media": 2
+          },
+          "text": "<p>The image changes at each step.</p>",
+          "background_color": "#1e3a8a",
+          "placements": [
+            {
+              "anchor": "bottom-right",
+              "offset_x": "-5%",
+              "offset_y": "-5%",
+              "width": "50%"
+            }
+          ]
+        },
+        {
+          "image": {
+            "$media": 3
+          },
+          "text": "<p>And ends here.</p>",
+          "background_color": {
+            "$var": "color-primary"
+          }
+        }
+      ]
+    }
+  },
+  {
     "name": "search-form",
     "version": 1,
     "label": "Search form",

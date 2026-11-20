@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { FRAMEWORKS, open } from './helpers';
 
-const WIDGETS = ['heading', 'text', 'image', 'button', 'divider', 'spacer', 'icon', 'video', 'audio', 'html', 'map', 'alert', 'star-rating', 'counter', 'progress-bar', 'icon-box', 'image-box', 'icon-list', 'testimonial', 'tabs', 'accordion', 'social-icons', 'gallery', 'image-carousel', 'anchor', 'call-to-action', 'price-table', 'price-list', 'flip-box', 'countdown', 'animated-headline', 'blockquote', 'share-buttons', 'nav-menu', 'slides', 'testimonial-carousel', 'table-of-contents', 'form', 'code-highlight', 'hotspot', 'toggle', 'text-path', 'video-playlist', 'media-carousel', 'progress-tracker', 'search-form', 'author-box', 'off-canvas'];
+const WIDGETS = ['heading', 'text', 'image', 'button', 'divider', 'spacer', 'icon', 'video', 'audio', 'html', 'map', 'alert', 'star-rating', 'counter', 'progress-bar', 'icon-box', 'image-box', 'icon-list', 'testimonial', 'tabs', 'accordion', 'social-icons', 'gallery', 'image-carousel', 'anchor', 'call-to-action', 'price-table', 'price-list', 'flip-box', 'countdown', 'animated-headline', 'blockquote', 'share-buttons', 'nav-menu', 'slides', 'testimonial-carousel', 'table-of-contents', 'form', 'code-highlight', 'hotspot', 'toggle', 'text-path', 'video-playlist', 'media-carousel', 'progress-tracker', 'search-form', 'author-box', 'off-canvas', 'scrollytelling'];
 
 test('the head is rendered on the server @mobile', async ({ request }) => {
   const html = await (await request.get('/react/widgets')).text();

@@ -4,6 +4,7 @@ import { form } from './forms.js';
 import { animatedHeadline, callToAction, countdown, flipBox, priceList, priceTable, shareButtons } from './marketing.js';
 import { gallery, hotspot, imageCarousel, slides, testimonialCarousel } from './media.js';
 import { navMenu, tableOfContents } from './navigation.js';
+import { scrollytelling } from './scrollytelling.js';
 import { authorBox, mediaCarousel, offCanvas, progressTracker, searchForm, textPath, toggle, videoPlaylist } from './extra.js';
 
 /** Renderers of the built-in widget library, by widget name. */
@@ -17,7 +18,9 @@ export const builtInWidgets: Record<string, WidgetRenderer> = {
   'table-of-contents': tableOfContents, form, 'code-highlight': codeHighlight, hotspot,
   toggle, 'text-path': textPath, 'video-playlist': videoPlaylist, 'media-carousel': mediaCarousel,
   'progress-tracker': progressTracker, 'search-form': searchForm, 'author-box': authorBox, 'off-canvas': offCanvas,
+  scrollytelling,
 };
 
 export { createContext, type RenderOptions, type WidgetContext, type WidgetRenderer } from './context.js';
 export { videoEmbedUrl, formatNumber } from './basic.js';
+export { colorValue, scrollytellingCss } from './scrollytelling.js';

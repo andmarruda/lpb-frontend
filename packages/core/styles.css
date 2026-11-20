@@ -354,3 +354,67 @@
 .lpb-off-canvas__header { display: flex; justify-content: space-between; align-items: center; gap: 1em; margin-bottom: 1em; }
 .lpb-off-canvas__title { margin: 0; font-weight: 700; }
 .lpb-off-canvas__close { border: 0; background: none; font-size: 1.25em; cursor: pointer; color: inherit; }
+
+/* Scrollytelling (ADR 14). Without data-lpb-mode (no JavaScript yet) the steps are a plain list.
+   Theme with --lpb-scrolly-frame-height, --lpb-scrolly-step-gap, --lpb-scrolly-panel-bg and --lpb-scrolly-panel-width. */
+.lpb-scrolly { position: relative; background-color: var(--lpb-scrolly-current-bg, var(--lpb-scrolly-bg, transparent)); transition: background-color var(--lpb-scrolly-duration, 400ms) ease; }
+.lpb-scrolly--side.lpb-scrolly--text-start { --lpb-scrolly-cols: var(--lpb-scrolly-panel-width, 40%) minmax(0, 1fr); --lpb-scrolly-text-col: 1; --lpb-scrolly-media-col: 2; }
+.lpb-scrolly--side.lpb-scrolly--text-end { --lpb-scrolly-cols: minmax(0, 1fr) var(--lpb-scrolly-panel-width, 40%); --lpb-scrolly-text-col: 2; --lpb-scrolly-media-col: 1; }
+.lpb-scrolly--overlay { --lpb-scrolly-cols: minmax(0, 1fr); --lpb-scrolly-text-col: 1; --lpb-scrolly-media-col: 1; --lpb-scrolly-overlay-bg: rgb(255 255 255 / .88); }
+.lpb-scrolly__step { display: grid; gap: var(--lpb-gap); padding: 2em 1em; background-color: var(--lpb-scrolly-step-bg, transparent); }
+.lpb-scrolly__media { position: relative; margin: 0; }
+.lpb-scrolly__media img { display: block; width: min(100%, var(--lpb-scrolly-w, 80%)); height: auto; margin-inline: auto; }
+.lpb-scrolly__text { position: relative; z-index: 1; padding: 1.5em; border-radius: var(--lpb-radius); background: var(--lpb-scrolly-panel-bg, var(--lpb-scrolly-overlay-bg, transparent)); }
+.lpb-scrolly__progress { position: sticky; top: 0; z-index: 2; height: 0; }
+.lpb-scrolly__bar { position: absolute; left: 0; top: 0; height: 4px; width: calc(var(--lpb-scrolly-progress, 0) * 100%); background: var(--lpb-color-primary); }
+.lpb-scrolly:not([data-lpb-mode]) .lpb-scrolly__progress { display: none; }
+
+/* Pinned and moving modes: the image is placed in its frame by anchor, offsets and width */
+[data-lpb-mode] .lpb-scrolly__media img {
+  position: absolute; margin: 0; max-width: none; max-height: 100%;
+  left: calc(var(--lpb-scrolly-ax, 50%) + var(--lpb-scrolly-ox, 0px)); top: calc(var(--lpb-scrolly-ay, 50%) + var(--lpb-scrolly-oy, 0px));
+  width: var(--lpb-scrolly-w, 80%); height: var(--lpb-scrolly-h, auto);
+  object-fit: var(--lpb-scrolly-fit, contain); object-position: var(--lpb-scrolly-ax, 50%) var(--lpb-scrolly-ay, 50%);
+  transform: translate(calc(var(--lpb-scrolly-ax, 50%) * -1), calc(var(--lpb-scrolly-ay, 50%) * -1));
+}
+.lpb-scrolly--overlay.lpb-scrolly--text-start .lpb-scrolly__text { justify-self: start; }
+.lpb-scrolly--overlay.lpb-scrolly--text-end .lpb-scrolly__text { justify-self: end; }
+.lpb-scrolly--overlay[data-lpb-mode] .lpb-scrolly__text { max-width: max(var(--lpb-scrolly-panel-width, 40%), min(100%, 20em)); }
+
+/* Vertical: images stacked in one sticky frame, text steps in their own rows */
+[data-lpb-mode="vertical"] .lpb-scrolly__viewport, [data-lpb-mode="vertical"] .lpb-scrolly__step { display: contents; }
+[data-lpb-mode="vertical"] .lpb-scrolly__track { display: grid; grid-template-columns: var(--lpb-scrolly-cols); grid-template-rows: repeat(var(--lpb-scrolly-steps, 1), auto); column-gap: var(--lpb-gap); }
+[data-lpb-mode="vertical"] .lpb-scrolly__media {
+  grid-column: var(--lpb-scrolly-media-col); grid-row: 1 / -1; align-self: start; position: sticky; top: 0;
+  height: var(--lpb-scrolly-frame-height, 100vh); opacity: 0; pointer-events: none;
+  transition: opacity var(--lpb-scrolly-duration, 400ms) ease, transform var(--lpb-scrolly-duration, 400ms) ease;
+}
+[data-lpb-mode="vertical"] .is-active > .lpb-scrolly__media { opacity: 1; }
+.lpb-scrolly--slide[data-lpb-mode="vertical"] .lpb-scrolly__media { transform: translateY(8%); }
+.lpb-scrolly--slide[data-lpb-mode="vertical"] .is-active > .lpb-scrolly__media { transform: none; }
+.lpb-scrolly--none .lpb-scrolly__media, .lpb-scrolly--none { transition: none; }
+[data-lpb-mode="vertical"] .lpb-scrolly__text { grid-column: var(--lpb-scrolly-text-col); grid-row: var(--lpb-scrolly-row); align-self: center; margin-block: calc(var(--lpb-scrolly-step-gap, 60vh) / 2); }
+[data-lpb-mode="vertical"] .lpb-scrolly__step:first-child > .lpb-scrolly__text { margin-top: calc(var(--lpb-scrolly-frame-height, 100vh) / 2 - 3em); }
+[data-lpb-mode="vertical"] .lpb-scrolly__step:last-child > .lpb-scrolly__text { margin-bottom: calc(var(--lpb-scrolly-frame-height, 100vh) / 2 - 3em); }
+
+/* Horizontal: the widget is as tall as its steps; vertical scroll moves a pinned track sideways */
+.lpb-scrolly[data-lpb-mode="horizontal"] { height: calc(var(--lpb-scrolly-steps, 1) * var(--lpb-scrolly-frame-height, 100vh)); view-timeline: --lpb-scrolly block; }
+[data-lpb-mode="horizontal"] .lpb-scrolly__viewport { position: sticky; top: 0; height: var(--lpb-scrolly-frame-height, 100vh); overflow: hidden; }
+[data-lpb-mode="horizontal"] .lpb-scrolly__track {
+  display: flex; height: 100%; width: calc(var(--lpb-scrolly-steps, 1) * 100%); will-change: transform;
+  transform: translateX(calc(var(--lpb-scrolly-progress, 0) * (1 - var(--lpb-scrolly-steps, 1)) * 100% / var(--lpb-scrolly-steps, 1)));
+}
+[data-lpb-mode="horizontal"] .lpb-scrolly__step { flex: 0 0 calc(100% / var(--lpb-scrolly-steps, 1)); height: 100%; padding: 0; grid-template-columns: var(--lpb-scrolly-cols); grid-template-rows: minmax(0, 1fr); column-gap: var(--lpb-gap); }
+[data-lpb-mode="horizontal"] .lpb-scrolly__media { grid-column: var(--lpb-scrolly-media-col); grid-row: 1; height: 100%; }
+[data-lpb-mode="horizontal"] .lpb-scrolly__text { grid-column: var(--lpb-scrolly-text-col); grid-row: 1; align-self: center; margin: 1em; }
+@keyframes lpb-scrolly-x { from { transform: translateX(0); } to { transform: translateX(calc((1 - var(--lpb-scrolly-steps, 1)) * 100% / var(--lpb-scrolly-steps, 1))); } }
+@supports (animation-timeline: view()) {
+  [data-lpb-mode="horizontal"] .lpb-scrolly__track { animation: lpb-scrolly-x linear both; animation-timeline: --lpb-scrolly; animation-range: contain 0% contain 100%; }
+}
+
+@media (max-width: 767px) {
+  .lpb-scrolly--side { --lpb-scrolly-cols: minmax(0, 1fr); --lpb-scrolly-text-col: 1; --lpb-scrolly-media-col: 1; --lpb-scrolly-overlay-bg: rgb(255 255 255 / .88); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lpb-scrolly, .lpb-scrolly__media { transition: none !important; }
+}

@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/).
 
+## [0.0.2] — 2026-11-20
+
+### Added
+
+#### `@andmarruda/lpb-core`
+- `scrollytelling` widget (ADR 14 of the Laravel package): steps whose
+  images replace each other while the page scrolls. Vertical mode pins the
+  image (`position: sticky`) and activates the step whose text crosses the
+  middle of the viewport; horizontal mode moves a pinned track sideways with
+  the page's vertical scroll (scroll-driven animations where supported).
+  Without JavaScript the steps are a plain list; reduced motion falls back
+  to vertical.
+- Per-step image placement by breakpoint (anchor, offsets, width, contain
+  or cover) emitted by `treeCss`; `scrollytellingCss` and `colorValue` are
+  exported for custom renderers.
+- `lpb:scrolly-goto` and `lpb:scrolly-step` events
+  (`SCROLLY_GOTO_EVENT`, `SCROLLY_STEP_EVENT`) to preview and follow steps.
+- Theme variables `--lpb-scrolly-frame-height`, `--lpb-scrolly-step-gap`,
+  `--lpb-scrolly-panel-bg` and `--lpb-scrolly-panel-width`.
+
 ## [0.0.1] "Kessel Run" — 2026-11-01
 
 First release of the frontend packages, an open beta, published as

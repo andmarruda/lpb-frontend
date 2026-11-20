@@ -13,6 +13,9 @@ export interface LpbLink {
   label?: string;
 }
 
+/** A CSS colour, or a design token rendered as var(--lpb-<token>) */
+export type LpbColor = string | { $var: string };
+
 /** accordion, schema version 1 */
 export interface AccordionConfig {
   /** Items */
@@ -477,6 +480,48 @@ export interface ProgressTrackerConfig {
   show_percent?: boolean;
 }
 
+/** scrollytelling, schema version 1 */
+export interface ScrollytellingConfig {
+  /** Scroll direction */
+  direction?: "vertical" | "horizontal";
+  /** Side: text next to the image. Overlay: text over the image. */
+  layout?: "side" | "overlay";
+  /** Text side */
+  text_side?: "start" | "end";
+  /** Image transition */
+  transition?: "fade" | "slide" | "none";
+  /** Transition (ms) */
+  transition_duration?: number;
+  /** Background colour */
+  background_color?: LpbColor;
+  /** Show progress */
+  progress?: boolean;
+  /** Steps */
+  steps: {
+    /** Transparent WebP or AVIF keeps cut-out images small. */
+    image: LpbMedia | null;
+    /** Text */
+    text?: string;
+    /** Background colour */
+    background_color?: LpbColor;
+    /** Image placement */
+    placements?: {
+      /** Leave empty for all sizes. */
+      breakpoint?: string;
+      /** Anchor */
+      anchor?: "top-left" | "top" | "top-right" | "left" | "center" | "right" | "bottom-left" | "bottom" | "bottom-right";
+      /** Offset X */
+      offset_x?: string;
+      /** Offset Y */
+      offset_y?: string;
+      /** Width */
+      width?: string;
+      /** Fit */
+      fit?: "contain" | "cover";
+    }[];
+  }[];
+}
+
 /** search-form, schema version 1 */
 export interface SearchFormConfig {
   /** Search URL */
@@ -710,6 +755,7 @@ export interface LpbWidgetConfigs {
   "price-table": PriceTableConfig;
   "progress-bar": ProgressBarConfig;
   "progress-tracker": ProgressTrackerConfig;
+  "scrollytelling": ScrollytellingConfig;
   "search-form": SearchFormConfig;
   "share-buttons": ShareButtonsConfig;
   "slides": SlidesConfig;

@@ -36,6 +36,7 @@ class LpbDemoSeeder extends Seeder
 
         $this->page('home', 'Home', $this->landing($images));
         $this->page('widgets', 'Every widget', $this->everyWidget($images));
+        $this->page('story', 'Story', $this->story($images));
         $this->page('draft-only', 'Draft only', [$this->block('flex', [$this->widget('heading', ['text' => 'Not published'])])], publish: false);
     }
 
@@ -70,6 +71,25 @@ class LpbDemoSeeder extends Seeder
             ], styles: [['breakpoint' => null, 'state' => null, 'props' => ['padding' => '24px 0', 'border-bottom' => '1px solid #e2e8f0']]]);
         }
         return $blocks;
+    }
+
+    /** Vertical and horizontal scrollytelling between tall spacers (ADR 14). */
+    private function story(array $images): array
+    {
+        $steps = fn (array $colors) => array_map(fn (int $i) => [
+            'image' => ['$media' => $images[$i]],
+            'text' => '<h3>Chapter ' . ($i + 1) . '</h3><p>The image changes at each step.</p>',
+            'background_color' => $colors[$i],
+            'placements' => [['anchor' => $i === 1 ? 'bottom-right' : 'center', 'width' => '40%'], ['breakpoint' => 'mobile', 'anchor' => 'bottom', 'width' => '90%']],
+        ], [0, 1, 2]);
+
+        return [
+            $this->block('flex', [$this->widget('heading', ['text' => 'Vertical story', 'tag' => 'h1']), $this->widget('spacer', ['height' => 400])]),
+            $this->block('flex', [$this->widget('scrollytelling', ['steps' => $steps(['#e0f2fe', '#fef3c7', '#dcfce7']), 'background_color' => '#f8fafc', 'progress' => true])]),
+            $this->block('flex', [$this->widget('heading', ['text' => 'Horizontal story', 'tag' => 'h2']), $this->widget('spacer', ['height' => 400])]),
+            $this->block('flex', [$this->widget('scrollytelling', ['direction' => 'horizontal', 'layout' => 'overlay', 'steps' => $steps(['#1e293b', '#334155', '#0f172a']), 'progress' => true])]),
+            $this->block('flex', [$this->widget('spacer', ['height' => 600])]),
+        ];
     }
 
     private function landing(array $images): array

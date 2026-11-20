@@ -26,6 +26,7 @@ const behaviors: Record<string, Behavior> = {
   playlist: playlistBehavior,
   reading: readingBehavior,
   'off-canvas': offCanvasBehavior,
+  scrolly: scrollyBehavior,
 };
 
 /** Registers a behaviour for elements with data-lpb="{name}". */
@@ -374,4 +375,128 @@ function offCanvasBehavior(element: HTMLElement): Cleanup {
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close?.();
   }, cleanups);
   return () => cleanups.forEach((c) => c());
+}
+
+/** Dispatched on a scrollytelling widget to show a step: detail { step: number }. Editors use it to preview steps. */
+export const SCROLLY_GOTO_EVENT = 'lpb:scrolly-goto';
+
+/** Dispatched (bubbling) by a scrollytelling widget when its active step changes: detail { step: number }. */
+export const SCROLLY_STEP_EVENT = 'lpb:scrolly-step';
+
+/**
+ * Scrollytelling (ADR 14). Sets data-lpb-mode (vertical or horizontal; the
+ * stylesheet only pins and animates with it), marks the active step and
+ * exposes --lpb-scrolly-progress (0..1).
+ *
+ * Vertical: the step whose text crosses the middle of the viewport is
+ * active (IntersectionObserver). Horizontal: the page's vertical scroll
+ * through the widget moves the track; the active step follows progress.
+ * Scroll is read once per animation frame and only while the widget is on
+ * screen; wheel, touch and keys are never intercepted. Reduced motion falls
+ * back to vertical.
+ */
+function scrollyBehavior(element: HTMLElement): Cleanup {
+  const steps = Array.from(element.querySelectorAll<HTMLElement>('.lpb-scrolly__step'));
+  if (steps.length === 0) return () => {};
+  const cleanups: Cleanup[] = [];
+  const reduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const horizontal = element.dataset.direction === 'horizontal' && !reduced;
+  element.dataset.lpbMode = horizontal ? 'horizontal' : 'vertical';
+
+  let active = -1;
+  const activate = (index: number) => {
+    const target = Math.max(0, Math.min(steps.length - 1, index));
+    if (target === active) return;
+    active = target;
+    steps.forEach((step, i) => step.classList.toggle('is-active', i === target));
+    const color = steps[target].style.getPropertyValue('--lpb-scrolly-step-bg').trim();
+    if (color) element.style.setProperty('--lpb-scrolly-current-bg', color);
+    else element.style.removeProperty('--lpb-scrolly-current-bg');
+    // The next image is needed soon: stop deferring it
+    const next = steps[target + 1]?.querySelector('img');
+    if (next?.getAttribute('loading') === 'lazy') next.setAttribute('loading', 'eager');
+    element.dispatchEvent(new CustomEvent(SCROLLY_STEP_EVENT, { detail: { step: target }, bubbles: true }));
+  };
+
+  // Scroll progress through the widget: 0 when its top reaches the top of the viewport, 1 when its bottom reaches the bottom
+  const progress = () => {
+    const box = element.getBoundingClientRect();
+    const range = box.height - window.innerHeight;
+    return range > 0 ? Math.min(1, Math.max(0, -box.top / range)) : box.top <= 0 ? 1 : 0;
+  };
+
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const value = progress();
+    element.style.setProperty('--lpb-scrolly-progress', value.toFixed(4));
+    if (horizontal || !hasObserver) activate(horizontal ? Math.round(value * (steps.length - 1)) : nearestToCenter());
+  };
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+
+  // Vertical without IntersectionObserver: the text closest to the middle of the viewport
+  const texts = steps.map((step) => step.querySelector<HTMLElement>('.lpb-scrolly__text') ?? step);
+  const nearestToCenter = () => {
+    const middle = window.innerHeight / 2;
+    let best = 0;
+    let distance = Infinity;
+    texts.forEach((text, i) => {
+      const box = text.getBoundingClientRect();
+      const d = Math.abs(box.top + box.height / 2 - middle);
+      if (d < distance) { distance = d; best = i; }
+    });
+    return best;
+  };
+
+  const hasObserver = typeof IntersectionObserver !== 'undefined';
+  let listening = false;
+  const listen = (on: boolean) => {
+    if (on === listening) return;
+    listening = on;
+    if (on) {
+      window.addEventListener('scroll', schedule, { passive: true });
+      window.addEventListener('resize', schedule);
+      schedule();
+    } else {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    }
+  };
+  cleanups.push(() => { listen(false); cancelAnimationFrame(frame); });
+
+  if (hasObserver) {
+    const visibility = new IntersectionObserver((entries) => listen(entries.some((entry) => entry.isIntersecting)));
+    visibility.observe(element);
+    cleanups.push(() => visibility.disconnect());
+    if (!horizontal) {
+      const middle = new IntersectionObserver((entries) => {
+        for (const entry of entries) if (entry.isIntersecting) activate(texts.indexOf(entry.target as HTMLElement));
+      }, { rootMargin: '-50% 0px -50% 0px' });
+      texts.forEach((text) => middle.observe(text));
+      cleanups.push(() => middle.disconnect());
+    }
+  } else {
+    listen(true);
+  }
+
+  on(element, SCROLLY_GOTO_EVENT, (event: CustomEvent<{ step?: number }>) => {
+    const step = Math.max(0, Math.min(steps.length - 1, Math.round(Number(event.detail?.step) || 0)));
+    if (horizontal) {
+      const box = element.getBoundingClientRect();
+      const range = Math.max(0, box.height - window.innerHeight);
+      window.scrollTo({ top: window.scrollY + box.top + (steps.length > 1 ? (range * step) / (steps.length - 1) : 0) });
+    } else {
+      texts[step].scrollIntoView?.({ block: 'center' });
+    }
+    activate(step);
+  }, cleanups);
+
+  activate(0);
+  return () => {
+    cleanups.forEach((c) => c());
+    delete element.dataset.lpbMode;
+    element.style.removeProperty('--lpb-scrolly-current-bg');
+    element.style.removeProperty('--lpb-scrolly-progress');
+    steps.forEach((step, i) => step.classList.toggle('is-active', i === 0));
+  };
 }

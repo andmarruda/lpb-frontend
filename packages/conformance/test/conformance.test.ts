@@ -3,7 +3,7 @@ import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '../src
 
 describe('conformance fixtures', () => {
   it('covers every built-in widget', () => {
-    expect(widgetFixtures).toHaveLength(48);
+    expect(widgetFixtures).toHaveLength(49);
   });
 
   it('resolves media and normalises reference HTML stably', () => {
