@@ -18,6 +18,9 @@ use Illuminate\Database\Seeder;
  */
 class LpbDemoSeeder extends Seeder
 {
+    /** @var array{lottie?: string|int, model?: string|int} Media ids of the scene runtime files */
+    private array $runtimeFiles = [];
+
     public function run(): void
     {
         User::query()->firstOrCreate(['email' => 'editor@example.com'], ['name' => 'Editor', 'password' => bcrypt('secret')]);
@@ -27,6 +30,10 @@ class LpbDemoSeeder extends Seeder
         foreach (['mountain', 'lake', 'city'] as $name) {
             $images[] = $media->create(['disk' => 'demo', 'path' => "img/{$name}.svg", 'filename' => "{$name}.svg", 'mime_type' => 'image/svg+xml', 'size' => 1000, 'meta' => ['alt' => ucfirst($name)]])['id'];
         }
+
+        // Minimal animated files for the scene runtimes (ADR 15): a square moving right, and a quad whose "Move" clip slides it away
+        $this->runtimeFiles['lottie'] = $media->create(['disk' => 'demo', 'path' => 'scene/square.json', 'filename' => 'square.json', 'mime_type' => 'application/json', 'size' => 1000, 'meta' => []])['id'];
+        $this->runtimeFiles['model'] = $media->create(['disk' => 'demo', 'path' => 'scene/quad.glb', 'filename' => 'quad.glb', 'mime_type' => 'model/gltf-binary', 'size' => 1000, 'meta' => []])['id'];
 
         $menus = app(MenuRepositoryInterface::class);
         $menu = $menus->create(['name' => 'Header', 'slug' => 'header', 'location' => 'header']);
@@ -91,7 +98,16 @@ class LpbDemoSeeder extends Seeder
             $this->block('flex', [$this->widget('heading', ['text' => 'Scenes', 'tag' => 'h2']), $this->widget('spacer', ['height' => 400])]),
             $this->block('flex', [$this->widget('scene', $this->scene($images))]),
             $this->block('flex', [$this->widget('spacer', ['height' => 400])]),
-            $this->block('flex', [$this->widget('scene', ['trigger' => 'enter', 'duration' => 600, 'height' => '60vh'] + $this->scene($images))]),
+            $this->block('flex', [$this->widget('scene', ['trigger' => 'enter', 'duration' => 600] + $this->scene($images), [['breakpoint' => null, 'state' => null, 'props' => ['--lpb-scene-height' => '60vh']]])]),
+            $this->block('flex', [$this->widget('spacer', ['height' => 400])]),
+            // Runtime layers: played on request by the tests (a long duration keeps it still meanwhile)
+            $this->block('flex', [$this->widget('scene', [
+                'label' => 'Runtime layers', 'trigger' => 'enter', 'duration' => 30000, 'background_color' => '#0f172a',
+                'layers' => [
+                    ['type' => 'lottie', 'media' => ['$media' => $this->runtimeFiles['lottie']], 'poster' => ['$media' => $images[0]], 'placements' => [['anchor' => 'left', 'offset_x' => '5%', 'width' => '40%']]],
+                    ['type' => 'model', 'media' => ['$media' => $this->runtimeFiles['model']], 'poster' => ['$media' => $images[1]], 'clip' => 'Move', 'placements' => [['anchor' => 'right', 'offset_x' => '-5%', 'width' => '40%']]],
+                ],
+            ], [['breakpoint' => null, 'state' => null, 'props' => ['--lpb-scene-height' => '60vh']]])]),
             $this->block('flex', [$this->widget('spacer', ['height' => 600])]),
         ];
     }
@@ -164,9 +180,9 @@ class LpbDemoSeeder extends Seeder
         return ['id' => Ulid::generate(), 'type' => $type, 'styles' => $styles, 'widgets' => $widgets, 'children' => $children];
     }
 
-    private function widget(string $name, array $config): array
+    private function widget(string $name, array $config, array $styles = []): array
     {
         $definition = app(WidgetRegistry::class)->get($name);
-        return ['id' => Ulid::generate(), 'widget' => $name, 'schema_version' => $definition->version, 'config' => $config, 'styles' => []];
+        return ['id' => Ulid::generate(), 'widget' => $name, 'schema_version' => $definition->version, 'config' => $config, 'styles' => $styles];
     }
 }

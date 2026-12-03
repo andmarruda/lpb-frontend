@@ -1,5 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { readEmbeddedPayload } from '@andmarruda/lpb-core';
+import '@andmarruda/lpb-core/scene-lottie';
+import '@andmarruda/lpb-core/scene-model';
 import { LpbPage } from '@andmarruda/lpb-react';
 
 const payload = readEmbeddedPayload();

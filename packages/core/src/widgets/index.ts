@@ -24,8 +24,6 @@ export const builtInWidgets: Record<string, WidgetRenderer> = {
 
 export { createContext, type RenderOptions, type WidgetContext, type WidgetRenderer } from './context.js';
 export { videoEmbedUrl, formatNumber } from './basic.js';
-export { colorValue, scrollytellingCss } from './scrollytelling.js';
-export {
-  sceneCss, sceneLayerState, sceneLayerStyle, sceneFrame, sceneCaptionVisible, sceneProgress, ease as sceneEase,
-  SCENE_LAYER_TYPES, SCENE_LAYER_MIMES, type SceneKeyframe, type SceneLayerState, type SceneLayerType, type SceneEasing,
-} from './scene.js';
+export { scrollytellingCss } from './scrollytelling.js';
+export { colorValue } from './shared.js';
+export { sceneCss, sceneLayerState, sceneFrame, type SceneKeyframe, type SceneLayerState } from './scene.js';

@@ -2,6 +2,8 @@ import '@angular/compiler';
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { readEmbeddedPayload } from '@andmarruda/lpb-core';
+import '@andmarruda/lpb-core/scene-lottie';
+import '@andmarruda/lpb-core/scene-model';
 import { LpbPageComponent } from '@andmarruda/lpb-angular';
 
 @Component({

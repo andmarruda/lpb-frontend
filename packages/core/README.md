@@ -50,6 +50,7 @@ import '@andmarruda/lpb-core/scene-model';
 
 Scenes dispatch `lpb:scene-progress` and listen to `lpb:scene-seek`
 (`{ progress }`, 0 to 1). Other runtimes can be added with
-`registerSceneLayer(type, factory)`.
+`registerSceneLayer(type, factory)`. Set a scene's height with
+`--lpb-scene-height` in its styles (default `100vh`).
 
 MIT © Anderson Arruda

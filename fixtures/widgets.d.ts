@@ -490,14 +490,10 @@ export interface SceneConfig {
   scroll_length?: string;
   /** Enter and loop triggers. */
   duration?: number;
-  /** Height */
-  height?: string;
   /** Moment shown without JavaScript or with reduced motion, from 0 to 1. */
   static_at?: number;
   /** Background colour */
   background_color?: LpbColor;
-  /** Background image */
-  background?: LpbMedia | null;
   /** Captions */
   captions?: {
     /** Text */

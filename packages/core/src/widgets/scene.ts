@@ -10,15 +10,16 @@
  * it).
  *
  * Each layer reads its motion from custom properties (--lpb-scene-x, -y, -s,
- * -r, -o) and its placement from treeCss (sceneCss). Lottie and model layers
+ * -r, -o) and its placement from treeCss (sceneCss). The stage height is
+ * --lpb-scene-height, set in the widget's styles (default 100vh). Lottie and model layers
  * render their poster; the behaviour hands them to runtimes registered with
  * registerSceneLayer.
  */
 import type { Breakpoints, Media } from '../types.js';
 import { cx, h, type VNode } from '../vnode.js';
 import { mediaAlt, type WidgetRenderer } from './context.js';
-import { length, placementCss, placementRules, type PlacementRule } from './placement.js';
-import { colorValue, dimension, isImage, pick } from './scrollytelling.js';
+import { ANCHORS, length, placementCss, placementRules, type PlacementRule } from './placement.js';
+import { colorValue, dimension, isImage, pick } from './shared.js';
 
 export type SceneEasing = 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out' | 'step';
 
@@ -54,11 +55,11 @@ const BOUNDS: Record<Animated, [number, number]> = {
   x: [-200, 200], y: [-200, 200], scale: [0, 10], rotate: [-3600, 3600], opacity: [0, 1], progress: [0, 1],
 };
 const EASINGS: readonly SceneEasing[] = ['linear', 'ease-in', 'ease-out', 'ease-in-out', 'step'];
-export const SCENE_LAYER_TYPES = ['image', 'frames', 'lottie', 'model'] as const;
-export type SceneLayerType = (typeof SCENE_LAYER_TYPES)[number];
+const LAYER_TYPES = ['image', 'frames', 'lottie', 'model'] as const;
+const CAPTION_POSITIONS = Object.keys(ANCHORS);
 
 /** Media types each runtime layer accepts */
-export const SCENE_LAYER_MIMES: Record<'lottie' | 'model', string> = { lottie: 'application/json', model: 'model/gltf-binary' };
+const RUNTIME_MIMES: Record<'lottie' | 'model', string> = { lottie: 'application/json', model: 'model/gltf-binary' };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const finite = (value: unknown): number | undefined => {
@@ -72,7 +73,7 @@ export function sceneProgress(value: unknown, fallback = 0): number {
   return number === undefined ? fallback : clamp(number, 0, 1);
 }
 
-export function ease(easing: SceneEasing, t: number): number {
+function ease(easing: SceneEasing, t: number): number {
   switch (easing) {
     case 'linear': return t;
     case 'ease-in': return t * t;
@@ -129,15 +130,15 @@ export function sceneFrame(progress: number, count: number): number {
   return count <= 1 ? 0 : Math.round(sceneProgress(progress) * (count - 1));
 }
 
-/** Whether a caption is shown at a scene progress. */
-export function sceneCaptionVisible(caption: { from?: unknown; to?: unknown } | null | undefined, at: number): boolean {
-  return at >= sceneProgress(caption?.from, 0) && at <= sceneProgress(caption?.to, 1);
+/** Whether a caption shown from `from` to `to` is visible at a scene progress. */
+export function sceneCaptionVisible(from: number, to: number, at: number): boolean {
+  return at >= from && at <= to;
 }
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
 /** Keyframes reduced to their known numeric fields and easing, as the behaviour reads them from data-keyframes. */
-export function sceneKeyframes(keyframes: unknown): SceneKeyframe[] {
+function sceneKeyframes(keyframes: unknown): SceneKeyframe[] {
   return (Array.isArray(keyframes) ? keyframes : []).flatMap((k): SceneKeyframe[] => {
     const at = finite(k?.at);
     if (at === undefined) return [];
@@ -151,13 +152,16 @@ export function sceneKeyframes(keyframes: unknown): SceneKeyframe[] {
   });
 }
 
-/** The custom properties of a layer state, as an inline style. */
-export function sceneLayerStyle(state: SceneLayerState): string {
-  return `--lpb-scene-x:${round(state.x)};--lpb-scene-y:${round(state.y)};--lpb-scene-s:${round(state.scale)};--lpb-scene-r:${round(state.rotate)};--lpb-scene-o:${round(state.opacity)}`;
+/** The custom properties a layer reads its motion from, for a state. */
+export function sceneLayerVars(state: SceneLayerState): Array<[name: string, value: string]> {
+  return [
+    ['--lpb-scene-x', String(round(state.x))], ['--lpb-scene-y', String(round(state.y))], ['--lpb-scene-s', String(round(state.scale))],
+    ['--lpb-scene-r', String(round(state.rotate))], ['--lpb-scene-o', String(round(state.opacity))],
+  ];
 }
 
 function runtimeMedia(media: Media | null, type: 'lottie' | 'model'): string | undefined {
-  return media?.url && media.mime_type === SCENE_LAYER_MIMES[type] ? media.url : undefined;
+  return media?.url && media.mime_type === RUNTIME_MIMES[type] ? media.url : undefined;
 }
 
 export const scene: WidgetRenderer = (c, ctx) => {
@@ -168,17 +172,12 @@ export const scene: WidgetRenderer = (c, ctx) => {
   const duration = clamp(Math.round(finite(c.duration) ?? 4000), 300, 30000);
   const staticAt = sceneProgress(c.static_at, 1);
   const background = colorValue(c.background_color);
-  const style = [
-    `--lpb-scene-height:${length(c.height, '100vh')}`,
-    `--lpb-scene-length:${length(c.scroll_length, '150vh')}`,
-    background && `--lpb-scene-bg:${background}`,
-  ].filter(Boolean).join(';');
+  const style = [`--lpb-scene-length:${length(c.scroll_length, '150vh')}`, background && `--lpb-scene-bg:${background}`].filter(Boolean).join(';');
   const label = typeof c.label === 'string' && c.label.trim() !== '' ? c.label.trim() : undefined;
-  const backdrop = ctx.media(c.background);
   const captions: any[] = Array.isArray(c.captions) ? c.captions.filter((caption: any) => typeof caption?.text === 'string' && caption.text !== '') : [];
 
   const layerNodes = layers.map((layer, i): VNode | null => {
-    const type = pick(layer?.type, SCENE_LAYER_TYPES, 'image');
+    const type = pick(layer?.type, LAYER_TYPES, 'image');
     const state = sceneLayerState(layer?.keyframes, staticAt);
     const z = clamp(Math.round(finite(layer?.z) ?? 0), 0, 100);
     const alt = typeof layer?.alt === 'string' ? layer.alt : undefined;
@@ -186,7 +185,7 @@ export const scene: WidgetRenderer = (c, ctx) => {
     const attrs = {
       class: cx('lpb-scene__layer', `lpb-scene__layer--${type}`), 'data-layer': i, 'data-type': type,
       'data-keyframes': keyframes.length ? JSON.stringify(keyframes) : undefined,
-      style: `${sceneLayerStyle(state)}${z ? `;z-index:${z}` : ''}`,
+      style: `${sceneLayerVars(state).map(([name, value]) => `${name}:${value}`).join(';')}${z ? `;z-index:${z}` : ''}`,
     };
     const img = (media: Media | null, extra: Record<string, unknown> = {}) => isImage(media)
       ? h('img', { src: media.url, alt: mediaAlt(media, alt), width: dimension(media.meta?.['width']), height: dimension(media.meta?.['height']), decoding: 'async', ...extra })
@@ -198,8 +197,8 @@ export const scene: WidgetRenderer = (c, ctx) => {
       const active = sceneFrame(state.progress, frames.length);
       return h('div', { ...attrs, 'data-frames': frames.length },
         frames.map((media: Media, f: number) => img(media, {
-          class: cx('lpb-scene__frame', f === active && 'is-active'), 'data-frame': f,
-          alt: f === active ? mediaAlt(media, alt) : '', loading: f === 0 || f === active ? undefined : 'lazy',
+          // Hidden frames are out of the accessibility tree (visibility: hidden), so each keeps its own alt
+          class: cx('lpb-scene__frame', f === active && 'is-active'), 'data-frame': f, loading: f === 0 || f === active ? undefined : 'lazy',
         })));
     }
     if (type === 'lottie' || type === 'model') {
@@ -220,13 +219,14 @@ export const scene: WidgetRenderer = (c, ctx) => {
     'data-duration': duration, 'data-static-at': staticAt, style,
   },
     h('div', { class: 'lpb-scene__stage', role: label ? 'img' : undefined, 'aria-label': label },
-      isImage(backdrop) ? h('img', { class: 'lpb-scene__background', src: backdrop.url, alt: '', decoding: 'async' }) : null,
       layerNodes,
       captions.map((caption, i) => {
-        const position = pick(caption.position, ['top-left', 'top', 'top-right', 'left', 'center', 'right', 'bottom-left', 'bottom', 'bottom-right'] as const, 'bottom');
+        const position = pick(caption.position, CAPTION_POSITIONS, 'bottom');
+        const from = sceneProgress(caption.from, 0);
+        const to = sceneProgress(caption.to, 1);
         return h('div', {
-          class: cx('lpb-scene__caption', `lpb-scene__caption--${position}`, sceneCaptionVisible(caption, staticAt) && 'is-visible'),
-          'data-caption': i, 'data-from': sceneProgress(caption.from, 0), 'data-to': sceneProgress(caption.to, 1), 'aria-hidden': 'true',
+          class: cx('lpb-scene__caption', `lpb-scene__caption--${position}`, sceneCaptionVisible(from, to, staticAt) && 'is-visible'),
+          'data-caption': i, 'data-from': from, 'data-to': to, 'aria-hidden': 'true',
         }, ctx.richText(caption.text, 'div', 'lpb-rich-text'));
       })),
     captions.length ? h('figcaption', { class: 'lpb-scene__captions' }, captions.map((caption) => ctx.richText(caption.text, 'div', 'lpb-scene__text lpb-rich-text'))) : null);

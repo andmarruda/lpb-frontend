@@ -21,6 +21,8 @@ uses [Semantic Versioning](https://semver.org/).
   - **Still frame:** the markup is rendered at `static_at`, so pages without
     JavaScript, or with reduced motion, show a meaningful picture and the
     captions as a list.
+  - **Height:** `--lpb-scene-height` (default `100vh`), set in the widget's
+    styles.
 - Optional runtime entry points, each an optional peer dependency loaded with
   a dynamic import only when a page shows such a layer. Until then, or if
   loading fails, the layer's poster is shown.
@@ -28,17 +30,19 @@ uses [Semantic Versioning](https://semver.org/).
     expressions.
   - `@andmarruda/lpb-core/scene-model`: `three` with `GLTFLoader`; one WebGL
     context per layer, released when the scene is far from the viewport.
-- `registerSceneLayer` for other runtimes.
+- `registerSceneLayer` for other runtimes; it returns a function that
+  removes the registration.
 - `lpb:scene-seek` and `lpb:scene-progress` events (`SCENE_SEEK_EVENT`,
   `SCENE_PROGRESS_EVENT`).
 - Exported helpers: `sceneLayerState` (the interpolation shared by renderer
   and behaviour), `sceneCss`, `sceneFrame`.
 - Fixtures synced (50 widgets); scenes on the story demo page and
-  end-to-end tests.
+  end-to-end tests, including a Lottie and a glTF layer running in every
+  framework.
 
 ### Changed
-- Image placement CSS is shared by `scrollytelling` and `scene`; the
-  scrollytelling output is unchanged.
+- Image placement CSS and the scroll listener are shared by `scrollytelling`
+  and `scene`; the scrollytelling output is unchanged.
 
 ## [0.0.2] — 2026-11-20
 

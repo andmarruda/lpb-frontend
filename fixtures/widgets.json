@@ -2320,13 +2320,6 @@
                         "title": "Duration (ms)",
                         "description": "Enter and loop triggers."
                     },
-                    "height": {
-                        "type": "string",
-                        "maxLength": 12,
-                        "pattern": "^-?\\d{1,4}(\\.\\d{1,2})?(px|%|vw|vh|rem)?$",
-                        "default": "100vh",
-                        "title": "Height"
-                    },
                     "static_at": {
                         "type": "number",
                         "minimum": 0,
@@ -2359,23 +2352,6 @@
                         ],
                         "x-lpb-type": "color",
                         "title": "Background colour"
-                    },
-                    "background": {
-                        "type": "object",
-                        "properties": {
-                            "$media": {
-                                "type": [
-                                    "integer",
-                                    "string"
-                                ]
-                            }
-                        },
-                        "required": [
-                            "$media"
-                        ],
-                        "additionalProperties": false,
-                        "x-lpb-type": "media",
-                        "title": "Background image"
                     },
                     "captions": {
                         "type": "array",

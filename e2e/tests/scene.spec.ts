@@ -50,13 +50,55 @@ for (const framework of FRAMEWORKS) {
 
     test('enter: plays once when shown', async ({ page }) => {
       const errors = await open(page, `/${framework}/story`, framework);
-      const scene = page.locator('.lpb-scene--enter');
+      const scene = page.locator('.lpb-scene--enter').first();
       await expect(scene).toHaveAttribute('data-lpb-mode', 'enter');
       expect(await offset(scene, 2)).toBe(-50);
 
       await scene.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }));
       await expect.poll(() => offset(scene, 2)).toBe(50);
       await expect(activeFrame(scene)).toHaveAttribute('data-frame', '1');
+      expect(errors).toEqual([]);
+    });
+
+    test('runtimes: Lottie and glTF layers load on demand and follow the progress', async ({ page }) => {
+      const errors = await open(page, `/${framework}/story`, framework);
+      const scene = page.locator('.lpb-scene', { has: page.locator('.lpb-scene__layer--lottie') });
+      const lottie = scene.locator('.lpb-scene__layer--lottie');
+      const model = scene.locator('.lpb-scene__layer--model');
+      const seek = (progress: number) => scene.evaluate((el, p) => { el.dispatchEvent(new CustomEvent('lpb:scene-seek', { detail: { progress: p } })); }, progress);
+
+      // Far from the viewport nothing is loaded: posters only
+      await expect(lottie.locator('.lpb-scene__poster')).toBeAttached();
+      expect(await scene.locator('svg, canvas').count()).toBe(0);
+
+      await scene.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }));
+      await expect(lottie).toHaveClass(/is-ready/);
+      await expect(model).toHaveClass(/is-ready/);
+
+      // Lottie: the square moves right with the progress
+      const squareX = () => lottie.locator('svg path').first().evaluate((el) => Math.round(el.getBoundingClientRect().left));
+      await seek(0);
+      const start = await squareX();
+      await seek(1);
+      await expect.poll(async () => (await squareX()) - start).toBeGreaterThan(10);
+
+      // Model: the quad covers the centre of its canvas at 0 and has slid away at 1 (read right after the render)
+      const centreAlpha = (progress: number) => scene.evaluate((el, p) => {
+        el.dispatchEvent(new CustomEvent('lpb:scene-seek', { detail: { progress: p } }));
+        const canvas = el.querySelector<HTMLCanvasElement>('.lpb-scene__layer--model canvas')!;
+        const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGLRenderingContext;
+        const pixel = new Uint8Array(4);
+        gl.readPixels(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        return pixel[3];
+      }, progress);
+      expect(await centreAlpha(0)).toBeGreaterThan(0);
+      expect(await centreAlpha(1)).toBe(0);
+
+      // Far away again, the model gives its WebGL context back and shows its poster; Lottie stays
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }));
+      await expect(model).not.toHaveClass(/is-ready/);
+      expect(await model.locator('canvas').count()).toBe(0);
+      await expect(lottie).toHaveClass(/is-ready/);
       expect(errors).toEqual([]);
     });
 

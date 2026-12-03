@@ -6,9 +6,9 @@
 import { formatNumber } from './widgets/basic.js';
 import { safeUrl } from './sanitize.js';
 import { escapeHtml } from './vnode.js';
+import { on, onScrollWhileVisible, type Cleanup } from './dom.js';
 import { sceneBehavior } from './scene-behavior.js';
 
-type Cleanup = () => void;
 type Behavior = (element: HTMLElement) => Cleanup | void;
 
 const behaviors: Record<string, Behavior> = {
@@ -51,11 +51,6 @@ export function enhance(root: ParentNode | null | undefined): Cleanup {
     });
   });
   return () => cleanups.splice(0).forEach((cleanup) => cleanup());
-}
-
-function on<K extends keyof HTMLElementEventMap>(target: EventTarget, type: K | string, listener: (event: any) => void, cleanups: Cleanup[]): void {
-  target.addEventListener(type, listener);
-  cleanups.push(() => target.removeEventListener(type, listener));
 }
 
 function tabsBehavior(element: HTMLElement): Cleanup {
@@ -451,34 +446,15 @@ function scrollyBehavior(element: HTMLElement): Cleanup {
   };
 
   const hasObserver = typeof IntersectionObserver !== 'undefined';
-  let listening = false;
-  const listen = (on: boolean) => {
-    if (on === listening) return;
-    listening = on;
-    if (on) {
-      window.addEventListener('scroll', schedule, { passive: true });
-      window.addEventListener('resize', schedule);
-      schedule();
-    } else {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-    }
-  };
-  cleanups.push(() => { listen(false); cancelAnimationFrame(frame); });
+  onScrollWhileVisible(element, schedule, cleanups);
+  cleanups.push(() => cancelAnimationFrame(frame));
 
-  if (hasObserver) {
-    const visibility = new IntersectionObserver((entries) => listen(entries.some((entry) => entry.isIntersecting)));
-    visibility.observe(element);
-    cleanups.push(() => visibility.disconnect());
-    if (!horizontal) {
-      const middle = new IntersectionObserver((entries) => {
-        for (const entry of entries) if (entry.isIntersecting) activate(texts.indexOf(entry.target as HTMLElement));
-      }, { rootMargin: '-50% 0px -50% 0px' });
-      texts.forEach((text) => middle.observe(text));
-      cleanups.push(() => middle.disconnect());
-    }
-  } else {
-    listen(true);
+  if (hasObserver && !horizontal) {
+    const middle = new IntersectionObserver((entries) => {
+      for (const entry of entries) if (entry.isIntersecting) activate(texts.indexOf(entry.target as HTMLElement));
+    }, { rootMargin: '-50% 0px -50% 0px' });
+    texts.forEach((text) => middle.observe(text));
+    cleanups.push(() => middle.disconnect());
   }
 
   on(element, SCROLLY_GOTO_EVENT, (event: CustomEvent<{ step?: number }>) => {

@@ -421,10 +421,9 @@
 
 /* Animated scene (ADR 15). The stage is a container, so layer motion (in percent of the scene) uses cqw/cqh.
    Without data-lpb-mode (no JavaScript, reduced motion) the still frame is shown and the captions are listed below.
-   Theme with --lpb-scene-caption-bg and --lpb-scene-caption-color. */
+   Theme with --lpb-scene-height, --lpb-scene-caption-bg and --lpb-scene-caption-color. */
 .lpb-scene { position: relative; margin: 0; background-color: var(--lpb-scene-bg, transparent); }
 .lpb-scene__stage { position: relative; height: var(--lpb-scene-height, 100vh); overflow: hidden; container-type: size; }
-.lpb-scene__background { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .lpb-scene__layer {
   position: absolute; display: grid;
   left: calc(var(--lpb-scene-ax, 50%) + var(--lpb-scene-ox, 0px)); top: calc(var(--lpb-scene-ay, 50%) + var(--lpb-scene-oy, 0px));
@@ -432,9 +431,11 @@
   opacity: var(--lpb-scene-o, 1); transform-origin: center;
   transform: translate(calc(var(--lpb-scene-x, 0) * 1cqw), calc(var(--lpb-scene-y, 0) * 1cqh)) translate(calc(var(--lpb-scene-ax, 50%) * -1), calc(var(--lpb-scene-ay, 50%) * -1)) rotate(calc(var(--lpb-scene-r, 0) * 1deg)) scale(var(--lpb-scene-s, 1));
 }
-.lpb-scene__layer > img, .lpb-scene__runtime { grid-area: 1 / 1; display: block; width: 100%; height: var(--lpb-scene-h, auto); max-width: none; object-fit: var(--lpb-scene-fit, contain); object-position: var(--lpb-scene-ax, 50%) var(--lpb-scene-ay, 50%); }
+.lpb-scene__layer > * { grid-area: 1 / 1; }
+.lpb-scene__layer > img { display: block; width: 100%; height: var(--lpb-scene-h, auto); max-width: none; object-fit: var(--lpb-scene-fit, contain); object-position: var(--lpb-scene-ax, 50%) var(--lpb-scene-ay, 50%); }
 .lpb-scene__frame:not(.is-active) { visibility: hidden; }
-.lpb-scene__runtime { position: relative; height: 100%; }
+/* A runtime (Lottie, model) draws over its poster, which gives the layer its size */
+.lpb-scene__runtime { position: relative; }
 .lpb-scene__runtime > svg, .lpb-scene__runtime > canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
 .lpb-scene__layer.is-ready > .lpb-scene__poster { visibility: hidden; }
 .lpb-scene__caption {

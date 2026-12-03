@@ -32,12 +32,17 @@ registerSceneLayer('model', async (container, { src, clip }): Promise<SceneLayer
   sun.position.set(3, 5, 4);
   scene.add(sun);
   const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 1000);
+  const releaseContext = () => {
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer.domElement.remove();
+  };
 
   let gltf;
   try {
     gltf = await new GLTFLoader().loadAsync(src);
   } catch (error) {
-    renderer.dispose();
+    releaseContext();
     throw error;
   }
   const model = gltf.scene;
@@ -54,9 +59,14 @@ registerSceneLayer('model', async (container, { src, clip }): Promise<SceneLayer
   camera.far = distance * 100;
   camera.lookAt(center);
 
+  // Scrubbed, not played: the action stays paused and its time is set from the progress
   const mixer = new THREE.AnimationMixer(model);
   const animation = gltf.animations.find((item) => item.name === clip) ?? gltf.animations[0];
-  if (animation) mixer.clipAction(animation).play();
+  const action = animation ? mixer.clipAction(animation) : null;
+  if (action) {
+    action.play();
+    action.paused = true;
+  }
 
   container.appendChild(renderer.domElement);
   const render = () => renderer.render(scene, camera);
@@ -74,7 +84,10 @@ registerSceneLayer('model', async (container, { src, clip }): Promise<SceneLayer
 
   return {
     seek(progress) {
-      if (animation) mixer.setTime(Math.min(1, Math.max(0, progress)) * animation.duration);
+      if (action) {
+        action.time = Math.min(1, Math.max(0, progress)) * action.getClip().duration;
+        mixer.update(0);
+      }
       render();
     },
     destroy() {
@@ -89,9 +102,7 @@ registerSceneLayer('model', async (container, { src, clip }): Promise<SceneLayer
           material.dispose?.();
         }
       });
-      renderer.dispose();
-      renderer.forceContextLoss();
-      renderer.domElement.remove();
+      releaseContext();
     },
   };
 });

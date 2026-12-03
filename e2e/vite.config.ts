@@ -6,11 +6,15 @@ const pkg = (name: string, entry = 'src/index.ts') => resolve(__dirname, `../pac
 
 // Builds one bundle per framework (plus the widget stylesheet) into the demo Laravel app
 export default defineConfig({
+  // Where the demo app serves the bundles: dynamic chunks (scene runtimes) are preloaded from here
+  base: '/demo/build/',
   plugins: [svelte()],
   esbuild: { jsx: 'automatic', tsconfigRaw: { compilerOptions: { experimentalDecorators: true, useDefineForClassFields: false } } },
   resolve: {
     alias: {
       '@andmarruda/lpb-core/styles.css': pkg('core', 'styles.css'),
+      '@andmarruda/lpb-core/scene-lottie': pkg('core', 'src/scene-lottie.ts'),
+      '@andmarruda/lpb-core/scene-model': pkg('core', 'src/scene-model.ts'),
       '@andmarruda/lpb-core': pkg('core'),
       '@andmarruda/lpb-react': pkg('react'),
       '@andmarruda/lpb-vue': pkg('vue'),

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  SCENE_PROGRESS_EVENT, SCENE_SEEK_EVENT, enhance, registerSceneLayer, renderToString, renderWidget, sceneCss, sceneEase,
+  SCENE_PROGRESS_EVENT, SCENE_SEEK_EVENT, enhance, registerSceneLayer, renderToString, renderWidget, sceneCss,
   sceneFrame, sceneLayerState, treeCss, type Media, type SceneLayerController,
 } from '../src/index.js';
 import { instance, media, payload } from './helpers.js';
@@ -41,7 +41,16 @@ function stubObservers() {
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); document.body.innerHTML = ''; });
+/** Runtimes registered by a test, removed after it */
+const registered: Array<() => void> = [];
+const register = (...args: Parameters<typeof registerSceneLayer>) => { registered.push(registerSceneLayer(...args)); };
+
+afterEach(() => {
+  registered.splice(0).forEach((unregister) => unregister());
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  document.body.innerHTML = '';
+});
 
 describe('scene interpolation', () => {
   it('interpolates between keyframes with the second keyframe easing', () => {
@@ -74,11 +83,14 @@ describe('scene interpolation', () => {
   });
 
   it('eases and picks frames', () => {
-    expect(sceneEase('linear', 0.25)).toBe(0.25);
-    expect(sceneEase('ease-in', 0.5)).toBe(0.25);
-    expect(sceneEase('ease-out', 0.5)).toBe(0.75);
-    expect(sceneEase('ease-in-out', 0.5)).toBe(0.5);
-    expect(sceneEase('step', 0.99)).toBe(0);
+    const at = (easing: string, progress: number) => sceneLayerState([{ at: 0, x: 0 }, { at: 1, x: 100, easing }], progress).x;
+    expect(at('linear', 0.25)).toBe(25);
+    expect(at('ease-in', 0.5)).toBe(25);
+    expect(at('ease-out', 0.5)).toBe(75);
+    expect(at('ease-in-out', 0.5)).toBe(50);
+    expect(at('step', 0.99)).toBe(0);
+    expect(at('step', 1)).toBe(100);
+    expect(at('bounce', 0.5)).toBe(50); // unknown easings fall back to ease-in-out
     expect(sceneFrame(0, 3)).toBe(0);
     expect(sceneFrame(0.5, 3)).toBe(1);
     expect(sceneFrame(1, 3)).toBe(2);
@@ -89,16 +101,15 @@ describe('scene interpolation', () => {
 describe('scene widget', () => {
   it('renders the still frame, layers and captions', () => {
     const html = render({
-      label: 'An ambulance arrives', background_color: '#e0f2fe', background: image(9), scroll_length: '200vh',
+      label: 'An ambulance arrives', background_color: '#e0f2fe', scroll_length: '200vh',
       captions: [{ text: '<p>Help is called.</p>', from: 0, to: 0.4, position: 'top' }, { text: '<p>It arrives.</p>', from: 0.5 }],
       layers: [
         { media: image(1), alt: 'Street', z: 0 },
         { media: image(2), z: 3, keyframes: [{ at: 0, x: -60 }, { at: 0.6, x: 40, easing: 'ease-out' }] },
       ],
     });
-    expect(html).toContain('<figure class="lpb-scene lpb-scene--scroll" data-lpb="scene" data-trigger="scroll" data-duration="4000" data-static-at="1" style="--lpb-scene-height:100vh;--lpb-scene-length:200vh;--lpb-scene-bg:#e0f2fe">');
+    expect(html).toContain('<figure class="lpb-scene lpb-scene--scroll" data-lpb="scene" data-trigger="scroll" data-duration="4000" data-static-at="1" style="--lpb-scene-length:200vh;--lpb-scene-bg:#e0f2fe">');
     expect(html).toContain('<div class="lpb-scene__stage" role="img" aria-label="An ambulance arrives">');
-    expect(html).toContain('<img class="lpb-scene__background" src="https://cdn.example/9.jpg" alt="" decoding="async">');
     expect(html).toContain('<div class="lpb-scene__layer lpb-scene__layer--image" data-layer="0" data-type="image" style="--lpb-scene-x:0;--lpb-scene-y:0;--lpb-scene-s:1;--lpb-scene-r:0;--lpb-scene-o:1"><img src="https://cdn.example/1.jpg" alt="Street" decoding="async"></div>');
     // Still frame at static_at = 1: after the last keyframe
     expect(html).toContain('data-keyframes="[{&quot;at&quot;:0,&quot;x&quot;:-60},{&quot;at&quot;:0.6,&quot;x&quot;:40,&quot;easing&quot;:&quot;ease-out&quot;}]" style="--lpb-scene-x:40;--lpb-scene-y:0;--lpb-scene-s:1;--lpb-scene-r:0;--lpb-scene-o:1;z-index:3"');
@@ -111,7 +122,7 @@ describe('scene widget', () => {
     const html = render({ static_at: 0, layers: [{ type: 'frames', alt: 'A person', frames: [{ image: image(1) }, { image: image(2) }, { image: image(3) }] }] });
     expect(html).toContain('data-frames="3"');
     expect(html).toContain('<img src="https://cdn.example/1.jpg" alt="A person" decoding="async" class="lpb-scene__frame is-active" data-frame="0">');
-    expect(html).toContain('<img src="https://cdn.example/2.jpg" alt="" decoding="async" class="lpb-scene__frame" data-frame="1" loading="lazy">');
+    expect(html).toContain('<img src="https://cdn.example/2.jpg" alt="A person" decoding="async" class="lpb-scene__frame" data-frame="1" loading="lazy">');
   });
 
   it('renders runtime layers as posters, with their file only when its type matches', () => {
@@ -134,13 +145,13 @@ describe('scene widget', () => {
 
   it('refuses unknown options and unsafe values', () => {
     const html = render({
-      trigger: 'hover', duration: 1, height: 'calc(1px)', background_color: 'red;position:fixed', static_at: 7,
+      trigger: 'hover', duration: 1, scroll_length: 'calc(1px)', background_color: 'red;position:fixed', static_at: 7,
       captions: [{ text: '<p onclick="x()">Hi<script>x</script></p>', position: 'nowhere' }],
       layers: [{ type: 'video', media: { id: 1, url: 'javascript:alert(1)', mime_type: 'image/png', meta: {} } }, { media: image(2), z: 999 }],
     });
     expect(html).toContain('lpb-scene--scroll');
     expect(html).toContain('data-duration="300"');
-    expect(html).toContain('--lpb-scene-height:100vh');
+    expect(html).toContain('--lpb-scene-length:150vh');
     expect(html).not.toContain('position:fixed');
     expect(html).not.toContain('javascript:');
     expect(html).toContain('z-index:100');
@@ -224,8 +235,6 @@ describe('scene behaviour', () => {
     frames.shift()!(100);
     frames.shift()!(600); // 0.5 of 1000ms
     expect(active()).toBe('1');
-    expect(root.querySelector('[data-frame="1"]')!.getAttribute('alt')).toBe('Person');
-    expect(root.querySelector('[data-frame="0"]')!.getAttribute('alt')).toBe('');
     frames.shift()!(1200);
     expect(frames).toHaveLength(0);
 
@@ -261,7 +270,7 @@ describe('scene behaviour', () => {
       container.innerHTML = '<canvas></canvas>';
       return { seek: (p) => seeks.push(p), destroy };
     });
-    registerSceneLayer('model', factory);
+    register('model', factory);
     const root = mount({ trigger: 'enter', layers: [{ type: 'model', media: image('model' as any), poster: image(5), clip: 'Walk', keyframes: [{ at: 0, progress: 0.25 }] }] });
     enhance(root.parentElement);
     expect(factory).not.toHaveBeenCalled();
@@ -278,7 +287,6 @@ describe('scene behaviour', () => {
   });
 
   it('keeps the poster and warns once when no runtime is registered for the type', () => {
-    // Runs before any test registers "lottie" (registrations are global)
     vi.stubGlobal('IntersectionObserver', undefined);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const root = mount({ trigger: 'enter', layers: [{ type: 'lottie', media: image('lottie' as any), poster: image(5) }, { type: 'lottie', media: image('lottie' as any), poster: image(6) }] });
@@ -291,7 +299,7 @@ describe('scene behaviour', () => {
   it('discards a runtime that finishes loading after cleanup', async () => {
     vi.stubGlobal('IntersectionObserver', undefined);
     const destroy = vi.fn();
-    registerSceneLayer('lottie', async () => ({ seek() {}, destroy }));
+    register('lottie', async () => ({ seek() {}, destroy }));
     const root = mount({ trigger: 'enter', layers: [{ type: 'lottie', media: image('lottie' as any), poster: image(5) }] });
     const cleanup = enhance(root.parentElement);
     cleanup();

@@ -12,9 +12,8 @@
  * With prefers-reduced-motion nothing is enhanced: the rendered still frame
  * and the caption list stay as they are.
  */
-import { sceneFrame, sceneLayerState, sceneProgress, type SceneKeyframe } from './widgets/scene.js';
-
-type Cleanup = () => void;
+import { on, onScrollWhileVisible, type Cleanup } from './dom.js';
+import { sceneCaptionVisible, sceneFrame, sceneLayerState, sceneLayerVars, sceneProgress, type SceneKeyframe } from './widgets/scene.js';
 
 /** Dispatched on a scene to show a moment: detail { progress: number } (0 to 1). Editors and the live mode use it to preview scenes. */
 export const SCENE_SEEK_EVENT = 'lpb:scene-seek';
@@ -48,23 +47,20 @@ const factories = new Map<string, SceneLayerFactory>();
 const warned = new Set<string>();
 
 /**
- * Registers the runtime of a layer type. The optional entry points
- * `@andmarruda/lpb-core/scene-lottie` and `@andmarruda/lpb-core/scene-model`
- * call it for "lottie" and "model".
+ * Registers the runtime of a layer type and returns a function that removes
+ * it. The optional entry points `@andmarruda/lpb-core/scene-lottie` and
+ * `@andmarruda/lpb-core/scene-model` call it for "lottie" and "model".
  */
-export function registerSceneLayer(type: string, factory: SceneLayerFactory): void {
+export function registerSceneLayer(type: string, factory: SceneLayerFactory): Cleanup {
   factories.set(type, factory);
+  return () => { if (factories.get(type) === factory) factories.delete(type); };
 }
-
-/** Runtime layers holding scarce resources (WebGL contexts) are released when the scene is far from the viewport. */
-const RELEASE_WHEN_FAR = new Set(['model']);
 
 interface Layer {
   element: HTMLElement;
   type: string;
   keyframes: SceneKeyframe[];
   frames: HTMLImageElement[];
-  alt: string;
   src?: string;
   clip?: string;
   runtime: HTMLElement | null;
@@ -99,7 +95,6 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
       type: layer.dataset.type ?? 'image',
       keyframes: parseKeyframes(layer.dataset.keyframes),
       frames,
-      alt: frames.find((frame) => frame.classList.contains('is-active'))?.getAttribute('alt') ?? '',
       src: layer.dataset.src,
       clip: layer.dataset.clip,
       runtime: layer.querySelector<HTMLElement>('.lpb-scene__runtime'),
@@ -124,23 +119,15 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
     current = at;
     for (const layer of layers) {
       const state = sceneLayerState(layer.keyframes, at);
-      const style = layer.element.style;
-      style.setProperty('--lpb-scene-x', String(state.x));
-      style.setProperty('--lpb-scene-y', String(state.y));
-      style.setProperty('--lpb-scene-s', String(state.scale));
-      style.setProperty('--lpb-scene-r', String(state.rotate));
-      style.setProperty('--lpb-scene-o', String(state.opacity));
+      for (const [name, value] of sceneLayerVars(state)) layer.element.style.setProperty(name, value);
       layer.progress = state.progress;
       if (layer.frames.length) {
         const active = sceneFrame(state.progress, layer.frames.length);
-        layer.frames.forEach((frame, i) => {
-          frame.classList.toggle('is-active', i === active);
-          frame.setAttribute('alt', i === active ? layer.alt : '');
-        });
+        layer.frames.forEach((frame, i) => frame.classList.toggle('is-active', i === active));
       }
       layer.controller?.seek(state.progress);
     }
-    for (const caption of captions) caption.element.classList.toggle('is-visible', at >= caption.from && at <= caption.to);
+    for (const caption of captions) caption.element.classList.toggle('is-visible', sceneCaptionVisible(caption.from, caption.to, at));
     element.style.setProperty('--lpb-scene-progress', at.toFixed(4));
     if (notify) element.dispatchEvent(new CustomEvent(SCENE_PROGRESS_EVENT, { detail: { progress: at }, bubbles: true }));
   };
@@ -186,7 +173,8 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
         load(layer);
         // The next poses are needed soon
         layer.frames.forEach((frame) => { if (frame.getAttribute('loading') === 'lazy') frame.setAttribute('loading', 'eager'); });
-      } else if (RELEASE_WHEN_FAR.has(layer.type)) {
+      } else if (layer.type === 'model') {
+        // Browsers limit live WebGL contexts: a model far from the viewport gives its context back
         release(layer);
       }
     }
@@ -218,28 +206,8 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
     };
     const update = () => { frame = 0; apply(progress()); };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    let listening = false;
-    const listen = (on: boolean) => {
-      if (on === listening) return;
-      listening = on;
-      if (on) {
-        window.addEventListener('scroll', schedule, { passive: true });
-        window.addEventListener('resize', schedule);
-        schedule();
-      } else {
-        window.removeEventListener('scroll', schedule);
-        window.removeEventListener('resize', schedule);
-      }
-    };
-    cleanups.push(() => listen(false));
     apply(progress(), false);
-    if (hasObserver) {
-      const visibility = new IntersectionObserver((entries) => listen(entries.some((entry) => entry.isIntersecting)));
-      visibility.observe(element);
-      cleanups.push(() => visibility.disconnect());
-    } else {
-      listen(true);
-    }
+    onScrollWhileVisible(element, schedule, cleanups);
     on(element, SCENE_SEEK_EVENT, (event: CustomEvent<{ progress?: number }>) => {
       const at = sceneProgress(event.detail?.progress);
       window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top + Math.max(0, range()) * at });
@@ -296,9 +264,4 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
     delete element.dataset.lpbMode;
     element.style.removeProperty('--lpb-scene-progress');
   };
-}
-
-function on(target: EventTarget, type: string, listener: (event: any) => void, cleanups: Cleanup[]): void {
-  target.addEventListener(type, listener);
-  cleanups.push(() => target.removeEventListener(type, listener));
 }
