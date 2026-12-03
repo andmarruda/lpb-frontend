@@ -480,6 +480,91 @@ export interface ProgressTrackerConfig {
   show_percent?: boolean;
 }
 
+/** scene, schema version 1 */
+export interface SceneConfig {
+  /** Read by screen readers instead of the animation. */
+  label?: string;
+  /** Scroll: follows the scroll while pinned. Enter: plays once when shown. Loop: repeats while shown. */
+  trigger?: "scroll" | "enter" | "loop";
+  /** How much scrolling the scene lasts (scroll trigger). */
+  scroll_length?: string;
+  /** Enter and loop triggers. */
+  duration?: number;
+  /** Height */
+  height?: string;
+  /** Moment shown without JavaScript or with reduced motion, from 0 to 1. */
+  static_at?: number;
+  /** Background colour */
+  background_color?: LpbColor;
+  /** Background image */
+  background?: LpbMedia | null;
+  /** Captions */
+  captions?: {
+    /** Text */
+    text: string;
+    /** From */
+    from?: number;
+    /** To */
+    to?: number;
+    /** Position */
+    position?: "top-left" | "top" | "top-right" | "left" | "center" | "right" | "bottom-left" | "bottom" | "bottom-right";
+  }[];
+  /** Layers */
+  layers: {
+    /** Type */
+    type?: "image" | "frames" | "lottie" | "model";
+    /** Image, Lottie JSON or glTF binary (.glb), matching the type. */
+    media?: LpbMedia | null;
+    /** Poses shown in order (frames type). */
+    frames?: {
+      /** Image */
+      image: LpbMedia | null;
+    }[];
+    /** Still image for Lottie and model layers, shown while loading and as fallback. */
+    poster?: LpbMedia | null;
+    /** Alternative text */
+    alt?: string;
+    /** Name of the glTF animation to play (model type); the first one when empty. */
+    clip?: string;
+    /** Stacking order */
+    z?: number;
+    /** Placement */
+    placements?: {
+      /** Leave empty for all sizes. */
+      breakpoint?: string;
+      /** Anchor */
+      anchor?: "top-left" | "top" | "top-right" | "left" | "center" | "right" | "bottom-left" | "bottom" | "bottom-right";
+      /** Offset X */
+      offset_x?: string;
+      /** Offset Y */
+      offset_y?: string;
+      /** Width */
+      width?: string;
+      /** Fit */
+      fit?: "contain" | "cover";
+    }[];
+    /** Keyframes */
+    keyframes?: {
+      /** At */
+      at: number;
+      /** X (% of width) */
+      x?: number;
+      /** Y (% of height) */
+      y?: number;
+      /** Scale */
+      scale?: number;
+      /** Rotation (deg) */
+      rotate?: number;
+      /** Opacity */
+      opacity?: number;
+      /** Animation progress */
+      progress?: number;
+      /** Easing */
+      easing?: "linear" | "ease-in" | "ease-out" | "ease-in-out" | "step";
+    }[];
+  }[];
+}
+
 /** scrollytelling, schema version 1 */
 export interface ScrollytellingConfig {
   /** Scroll direction */
@@ -755,6 +840,7 @@ export interface LpbWidgetConfigs {
   "price-table": PriceTableConfig;
   "progress-bar": ProgressBarConfig;
   "progress-tracker": ProgressTrackerConfig;
+  "scene": SceneConfig;
   "scrollytelling": ScrollytellingConfig;
   "search-form": SearchFormConfig;
   "share-buttons": ShareButtonsConfig;

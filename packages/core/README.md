@@ -1,7 +1,7 @@
 # @andmarruda/lpb-core
 
 Framework-agnostic core of [Laravel Page Builder](https://github.com/andmarruda/lpb):
-the page tree types, the 48 built-in widgets (written once as
+the page tree types, the 50 built-in widgets (written once as
 framework-neutral virtual nodes), an allowlist HTML sanitiser, scoped CSS
 from node styles, interactive behaviours, the editor `TreeStore` and the
 `LpbClient` API client. The framework packages
@@ -29,5 +29,27 @@ await client.saveTree(id, store.tree, store.version); // ConflictError / Validat
 ```
 
 Theme the widgets through the `--lpb-*` CSS variables in `styles.css`.
+
+## Animated scenes
+
+The `scene` widget animates image and pose-sequence (frames) layers with no
+dependency. Lottie and glTF model layers need a runtime, which is opt-in:
+install the optional peer dependency and import its entry point once.
+Bundlers put the runtime in its own chunk, downloaded only when a page shows
+such a layer; until then, and if it cannot load, the layer's poster is shown.
+
+```bash
+npm install lottie-web   # Lottie layers (the light build is used: no After Effects expressions)
+npm install three        # glTF (.glb) model layers, e.g. animated characters from Blender
+```
+
+```ts
+import '@andmarruda/lpb-core/scene-lottie';
+import '@andmarruda/lpb-core/scene-model';
+```
+
+Scenes dispatch `lpb:scene-progress` and listen to `lpb:scene-seek`
+(`{ progress }`, 0 to 1). Other runtimes can be added with
+`registerSceneLayer(type, factory)`.
 
 MIT © Anderson Arruda

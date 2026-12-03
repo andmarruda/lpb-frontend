@@ -469,6 +469,110 @@ export const widgetDefinitions = [
     }
   },
   {
+    "name": "scene",
+    "version": 1,
+    "label": "Animated scene",
+    "category": "media",
+    "example": {
+      "label": "An ambulance arrives and the crew helps a person on the street.",
+      "trigger": "scroll",
+      "scroll_length": "150vh",
+      "background_color": "#e0f2fe",
+      "captions": [
+        {
+          "text": "<p>Help is called.</p>",
+          "from": 0,
+          "to": 0.4,
+          "position": "top"
+        },
+        {
+          "text": "<p>The ambulance arrives in minutes.</p>",
+          "from": 0.5,
+          "to": 1,
+          "position": "top"
+        }
+      ],
+      "layers": [
+        {
+          "type": "image",
+          "media": {
+            "$media": 1
+          },
+          "alt": "",
+          "placements": [
+            {
+              "anchor": "bottom",
+              "width": "100%",
+              "fit": "cover"
+            }
+          ]
+        },
+        {
+          "type": "frames",
+          "frames": [
+            {
+              "image": {
+                "$media": 2
+              }
+            },
+            {
+              "image": {
+                "$media": 3
+              }
+            }
+          ],
+          "alt": "A person sitting on the pavement",
+          "z": 1,
+          "placements": [
+            {
+              "anchor": "bottom-left",
+              "offset_x": "20%",
+              "offset_y": "-8%",
+              "width": "18%"
+            }
+          ],
+          "keyframes": [
+            {
+              "at": 0,
+              "progress": 0
+            },
+            {
+              "at": 0.7,
+              "progress": 1,
+              "easing": "step"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "media": {
+            "$media": 4
+          },
+          "alt": "An ambulance",
+          "z": 2,
+          "placements": [
+            {
+              "anchor": "bottom-left",
+              "offset_y": "-6%",
+              "width": "35%"
+            }
+          ],
+          "keyframes": [
+            {
+              "at": 0,
+              "x": -60
+            },
+            {
+              "at": 0.6,
+              "x": 40,
+              "easing": "ease-out"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
     "name": "scrollytelling",
     "version": 1,
     "label": "Scrollytelling",

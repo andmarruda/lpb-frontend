@@ -4,6 +4,42 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/).
 
+## [0.0.3] — 2026-12-03
+
+### Added
+
+#### `@andmarruda/lpb-core`
+- `scene` widget (ADR 15 of the Laravel package): one animated scene per
+  instance, with layers moved by keyframes on one timeline. A story is
+  several scenes in a row.
+  - **Triggers:** `scroll` pins the stage and follows the scroll, forwards
+    and backwards; `enter` plays once when half visible; `loop` repeats
+    while visible.
+  - **Layers:** images, pose sequences (frames), Lottie animations and glTF
+    models. Motion is in percent of the scene (`cqw`/`cqh`), so it scales
+    with the screen.
+  - **Still frame:** the markup is rendered at `static_at`, so pages without
+    JavaScript, or with reduced motion, show a meaningful picture and the
+    captions as a list.
+- Optional runtime entry points, each an optional peer dependency loaded with
+  a dynamic import only when a page shows such a layer. Until then, or if
+  loading fails, the layer's poster is shown.
+  - `@andmarruda/lpb-core/scene-lottie`: `lottie-web`, light build, without
+    expressions.
+  - `@andmarruda/lpb-core/scene-model`: `three` with `GLTFLoader`; one WebGL
+    context per layer, released when the scene is far from the viewport.
+- `registerSceneLayer` for other runtimes.
+- `lpb:scene-seek` and `lpb:scene-progress` events (`SCENE_SEEK_EVENT`,
+  `SCENE_PROGRESS_EVENT`).
+- Exported helpers: `sceneLayerState` (the interpolation shared by renderer
+  and behaviour), `sceneCss`, `sceneFrame`.
+- Fixtures synced (50 widgets); scenes on the story demo page and
+  end-to-end tests.
+
+### Changed
+- Image placement CSS is shared by `scrollytelling` and `scene`; the
+  scrollytelling output is unchanged.
+
 ## [0.0.2] — 2026-11-20
 
 ### Added

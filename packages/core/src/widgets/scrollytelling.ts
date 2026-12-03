@@ -13,18 +13,12 @@
 import type { Breakpoints, Media } from '../types.js';
 import { cx, h } from '../vnode.js';
 import { mediaAlt, type WidgetRenderer } from './context.js';
+import { placementCss, placementRules, type PlacementRule } from './placement.js';
 
-const LENGTH = /^-?\d{1,4}(\.\d{1,2})?(px|%|vw|vh|rem)?$/;
 const TOKEN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COLOR = /^[#a-z0-9(),.%\s/+-]+$/i;
 
-const ANCHORS: Record<string, [string, string]> = {
-  'top-left': ['0%', '0%'], top: ['50%', '0%'], 'top-right': ['100%', '0%'],
-  left: ['0%', '50%'], center: ['50%', '50%'], right: ['100%', '50%'],
-  'bottom-left': ['0%', '100%'], bottom: ['50%', '100%'], 'bottom-right': ['100%', '100%'],
-};
-
-const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
+export const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
   allowed.includes(value as T) ? (value as T) : fallback;
 
 /** A colour field as a CSS value: a safe colour string or var(--lpb-{token}); undefined otherwise. */
@@ -37,17 +31,11 @@ export function colorValue(value: unknown): string | undefined {
   return value.trim() || undefined;
 }
 
-/** A placement length; unitless numbers are pixels, invalid values give the fallback. */
-function length(value: unknown, fallback: string): string {
-  if (typeof value !== 'string' || !LENGTH.test(value)) return fallback;
-  return /[a-z%]$/.test(value) ? value : `${value}px`;
-}
-
-function isImage(media: Media | null): media is Media & { url: string } {
+export function isImage(media: Media | null): media is Media & { url: string } {
   return !!media?.url && (!media.mime_type || media.mime_type.startsWith('image/'));
 }
 
-function dimension(value: unknown): number | undefined {
+export function dimension(value: unknown): number | undefined {
   const number = Number(value);
   return Number.isInteger(number) && number > 0 ? number : undefined;
 }
@@ -94,28 +82,9 @@ export const scrollytelling: WidgetRenderer = (c, ctx) => {
  */
 export function scrollytellingCss(selector: string, config: Record<string, unknown> | undefined, breakpoints: Breakpoints): string {
   const steps = Array.isArray(config?.steps) ? (config!.steps as any[]) : [];
-  const rules: Array<{ width: number | null; css: string }> = [];
-
+  const rules: PlacementRule[] = [];
   steps.forEach((step, i) => {
-    const placements: any[] = Array.isArray(step?.placements) ? step.placements : [];
-    for (const placement of placements) {
-      const key = typeof placement?.breakpoint === 'string' && placement.breakpoint !== '' ? placement.breakpoint : null;
-      // A breakpoint the site does not have is dropped rather than applied everywhere
-      if (key !== null && !Object.prototype.hasOwnProperty.call(breakpoints, key)) continue;
-      // A breakpoint without a width (e.g. desktop) is the base, as in style variants
-      const width = key === null ? null : (breakpoints[key] ?? null);
-      if (width !== null && !Number.isFinite(Number(width))) continue;
-
-      const [x, y] = ANCHORS[placement?.anchor] ?? ANCHORS.center;
-      const cover = placement?.fit === 'cover';
-      const props = cover
-        ? { ax: x, ay: y, ox: '0px', oy: '0px', w: '100%', h: '100%', fit: 'cover' }
-        : { ax: x, ay: y, ox: length(placement?.offset_x, '0px'), oy: length(placement?.offset_y, '0px'), w: length(placement?.width, '80%'), h: 'auto', fit: 'contain' };
-      const declarations = Object.entries(props).map(([name, value]) => `--lpb-scrolly-${name}:${value}`).join(';');
-      rules.push({ width, css: `${selector} .lpb-scrolly__step[data-step="${i}"]{${declarations}}` });
-    }
+    rules.push(...placementRules(`${selector} .lpb-scrolly__step[data-step="${i}"]`, step?.placements, breakpoints, 'lpb-scrolly'));
   });
-
-  rules.sort((a, b) => (a.width === null ? -1 : b.width === null ? 1 : b.width - a.width));
-  return rules.map(({ width, css }) => (width === null ? css : `@media (max-width:${width}px){${css}}`)).join('');
+  return placementCss(rules);
 }

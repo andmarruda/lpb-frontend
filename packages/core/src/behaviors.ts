@@ -6,6 +6,7 @@
 import { formatNumber } from './widgets/basic.js';
 import { safeUrl } from './sanitize.js';
 import { escapeHtml } from './vnode.js';
+import { sceneBehavior } from './scene-behavior.js';
 
 type Cleanup = () => void;
 type Behavior = (element: HTMLElement) => Cleanup | void;
@@ -27,6 +28,7 @@ const behaviors: Record<string, Behavior> = {
   reading: readingBehavior,
   'off-canvas': offCanvasBehavior,
   scrolly: scrollyBehavior,
+  scene: sceneBehavior,
 };
 
 /** Registers a behaviour for elements with data-lpb="{name}". */

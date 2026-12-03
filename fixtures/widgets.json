@@ -2280,6 +2280,494 @@
             }
         },
         {
+            "name": "scene",
+            "version": 1,
+            "label": "Animated scene",
+            "category": "media",
+            "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                    "label": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "title": "Description",
+                        "description": "Read by screen readers instead of the animation."
+                    },
+                    "trigger": {
+                        "enum": [
+                            "scroll",
+                            "enter",
+                            "loop"
+                        ],
+                        "default": "scroll",
+                        "title": "Plays",
+                        "description": "Scroll: follows the scroll while pinned. Enter: plays once when shown. Loop: repeats while shown."
+                    },
+                    "scroll_length": {
+                        "type": "string",
+                        "maxLength": 12,
+                        "pattern": "^-?\\d{1,4}(\\.\\d{1,2})?(px|%|vw|vh|rem)?$",
+                        "default": "150vh",
+                        "title": "Scroll length",
+                        "description": "How much scrolling the scene lasts (scroll trigger)."
+                    },
+                    "duration": {
+                        "type": "integer",
+                        "minimum": 300,
+                        "maximum": 30000,
+                        "default": 4000,
+                        "title": "Duration (ms)",
+                        "description": "Enter and loop triggers."
+                    },
+                    "height": {
+                        "type": "string",
+                        "maxLength": 12,
+                        "pattern": "^-?\\d{1,4}(\\.\\d{1,2})?(px|%|vw|vh|rem)?$",
+                        "default": "100vh",
+                        "title": "Height"
+                    },
+                    "static_at": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "default": 1,
+                        "title": "Still frame",
+                        "description": "Moment shown without JavaScript or with reduced motion, from 0 to 1."
+                    },
+                    "background_color": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "pattern": "^(?!.*/\\*)[^;{}<>\\\\\\n]*$"
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "$var": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                    }
+                                },
+                                "required": [
+                                    "$var"
+                                ],
+                                "additionalProperties": false
+                            }
+                        ],
+                        "x-lpb-type": "color",
+                        "title": "Background colour"
+                    },
+                    "background": {
+                        "type": "object",
+                        "properties": {
+                            "$media": {
+                                "type": [
+                                    "integer",
+                                    "string"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "$media"
+                        ],
+                        "additionalProperties": false,
+                        "x-lpb-type": "media",
+                        "title": "Background image"
+                    },
+                    "captions": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "text": {
+                                    "type": "string",
+                                    "x-lpb-type": "richText",
+                                    "maxLength": 2000,
+                                    "title": "Text"
+                                },
+                                "from": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "default": 0,
+                                    "title": "From"
+                                },
+                                "to": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "default": 1,
+                                    "title": "To"
+                                },
+                                "position": {
+                                    "enum": [
+                                        "top-left",
+                                        "top",
+                                        "top-right",
+                                        "left",
+                                        "center",
+                                        "right",
+                                        "bottom-left",
+                                        "bottom",
+                                        "bottom-right"
+                                    ],
+                                    "default": "bottom",
+                                    "title": "Position"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "text"
+                            ]
+                        },
+                        "maxItems": 10,
+                        "title": "Captions"
+                    },
+                    "layers": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "enum": [
+                                        "image",
+                                        "frames",
+                                        "lottie",
+                                        "model"
+                                    ],
+                                    "default": "image",
+                                    "title": "Type"
+                                },
+                                "media": {
+                                    "type": "object",
+                                    "properties": {
+                                        "$media": {
+                                            "type": [
+                                                "integer",
+                                                "string"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "$media"
+                                    ],
+                                    "additionalProperties": false,
+                                    "x-lpb-type": "media",
+                                    "title": "File",
+                                    "description": "Image, Lottie JSON or glTF binary (.glb), matching the type."
+                                },
+                                "frames": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "image": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "$media": {
+                                                        "type": [
+                                                            "integer",
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "$media"
+                                                ],
+                                                "additionalProperties": false,
+                                                "x-lpb-type": "media",
+                                                "title": "Image"
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "required": [
+                                            "image"
+                                        ]
+                                    },
+                                    "maxItems": 60,
+                                    "title": "Frames",
+                                    "description": "Poses shown in order (frames type)."
+                                },
+                                "poster": {
+                                    "type": "object",
+                                    "properties": {
+                                        "$media": {
+                                            "type": [
+                                                "integer",
+                                                "string"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "$media"
+                                    ],
+                                    "additionalProperties": false,
+                                    "x-lpb-type": "media",
+                                    "title": "Poster",
+                                    "description": "Still image for Lottie and model layers, shown while loading and as fallback."
+                                },
+                                "alt": {
+                                    "type": "string",
+                                    "maxLength": 200,
+                                    "title": "Alternative text"
+                                },
+                                "clip": {
+                                    "type": "string",
+                                    "maxLength": 100,
+                                    "title": "Animation clip",
+                                    "description": "Name of the glTF animation to play (model type); the first one when empty."
+                                },
+                                "z": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100,
+                                    "default": 0,
+                                    "title": "Stacking order"
+                                },
+                                "placements": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "breakpoint": {
+                                                "type": "string",
+                                                "maxLength": 40,
+                                                "title": "Breakpoint",
+                                                "description": "Leave empty for all sizes."
+                                            },
+                                            "anchor": {
+                                                "enum": [
+                                                    "top-left",
+                                                    "top",
+                                                    "top-right",
+                                                    "left",
+                                                    "center",
+                                                    "right",
+                                                    "bottom-left",
+                                                    "bottom",
+                                                    "bottom-right"
+                                                ],
+                                                "default": "center",
+                                                "title": "Anchor"
+                                            },
+                                            "offset_x": {
+                                                "type": "string",
+                                                "maxLength": 12,
+                                                "pattern": "^-?\\d{1,4}(\\.\\d{1,2})?(px|%|vw|vh|rem)?$",
+                                                "default": "0",
+                                                "title": "Offset X"
+                                            },
+                                            "offset_y": {
+                                                "type": "string",
+                                                "maxLength": 12,
+                                                "pattern": "^-?\\d{1,4}(\\.\\d{1,2})?(px|%|vw|vh|rem)?$",
+                                                "default": "0",
+                                                "title": "Offset Y"
+                                            },
+                                            "width": {
+                                                "type": "string",
+                                                "maxLength": 12,
+                                                "pattern": "^-?\\d{1,4}(\\.\\d{1,2})?(px|%|vw|vh|rem)?$",
+                                                "default": "80%",
+                                                "title": "Width"
+                                            },
+                                            "fit": {
+                                                "enum": [
+                                                    "contain",
+                                                    "cover"
+                                                ],
+                                                "default": "contain",
+                                                "title": "Fit"
+                                            }
+                                        },
+                                        "additionalProperties": false
+                                    },
+                                    "maxItems": 4,
+                                    "title": "Placement"
+                                },
+                                "keyframes": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "at": {
+                                                "type": "number",
+                                                "minimum": 0,
+                                                "maximum": 1,
+                                                "title": "At"
+                                            },
+                                            "x": {
+                                                "type": "number",
+                                                "minimum": -200,
+                                                "maximum": 200,
+                                                "title": "X (% of width)"
+                                            },
+                                            "y": {
+                                                "type": "number",
+                                                "minimum": -200,
+                                                "maximum": 200,
+                                                "title": "Y (% of height)"
+                                            },
+                                            "scale": {
+                                                "type": "number",
+                                                "minimum": 0,
+                                                "maximum": 10,
+                                                "title": "Scale"
+                                            },
+                                            "rotate": {
+                                                "type": "number",
+                                                "minimum": -3600,
+                                                "maximum": 3600,
+                                                "title": "Rotation (deg)"
+                                            },
+                                            "opacity": {
+                                                "type": "number",
+                                                "minimum": 0,
+                                                "maximum": 1,
+                                                "title": "Opacity"
+                                            },
+                                            "progress": {
+                                                "type": "number",
+                                                "minimum": 0,
+                                                "maximum": 1,
+                                                "title": "Animation progress"
+                                            },
+                                            "easing": {
+                                                "enum": [
+                                                    "linear",
+                                                    "ease-in",
+                                                    "ease-out",
+                                                    "ease-in-out",
+                                                    "step"
+                                                ],
+                                                "default": "ease-in-out",
+                                                "title": "Easing"
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "required": [
+                                            "at"
+                                        ]
+                                    },
+                                    "maxItems": 12,
+                                    "title": "Keyframes"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 20,
+                        "title": "Layers"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "layers"
+                ]
+            },
+            "example": {
+                "label": "An ambulance arrives and the crew helps a person on the street.",
+                "trigger": "scroll",
+                "scroll_length": "150vh",
+                "background_color": "#e0f2fe",
+                "captions": [
+                    {
+                        "text": "<p>Help is called.</p>",
+                        "from": 0,
+                        "to": 0.4,
+                        "position": "top"
+                    },
+                    {
+                        "text": "<p>The ambulance arrives in minutes.</p>",
+                        "from": 0.5,
+                        "to": 1,
+                        "position": "top"
+                    }
+                ],
+                "layers": [
+                    {
+                        "type": "image",
+                        "media": {
+                            "$media": 1
+                        },
+                        "alt": "",
+                        "placements": [
+                            {
+                                "anchor": "bottom",
+                                "width": "100%",
+                                "fit": "cover"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "frames",
+                        "frames": [
+                            {
+                                "image": {
+                                    "$media": 2
+                                }
+                            },
+                            {
+                                "image": {
+                                    "$media": 3
+                                }
+                            }
+                        ],
+                        "alt": "A person sitting on the pavement",
+                        "z": 1,
+                        "placements": [
+                            {
+                                "anchor": "bottom-left",
+                                "offset_x": "20%",
+                                "offset_y": "-8%",
+                                "width": "18%"
+                            }
+                        ],
+                        "keyframes": [
+                            {
+                                "at": 0,
+                                "progress": 0
+                            },
+                            {
+                                "at": 0.7,
+                                "progress": 1,
+                                "easing": "step"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "image",
+                        "media": {
+                            "$media": 4
+                        },
+                        "alt": "An ambulance",
+                        "z": 2,
+                        "placements": [
+                            {
+                                "anchor": "bottom-left",
+                                "offset_y": "-6%",
+                                "width": "35%"
+                            }
+                        ],
+                        "keyframes": [
+                            {
+                                "at": 0,
+                                "x": -60
+                            },
+                            {
+                                "at": 0.6,
+                                "x": 40,
+                                "easing": "ease-out"
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
             "name": "scrollytelling",
             "version": 1,
             "label": "Scrollytelling",

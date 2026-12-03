@@ -5,6 +5,7 @@ import { animatedHeadline, callToAction, countdown, flipBox, priceList, priceTab
 import { gallery, hotspot, imageCarousel, slides, testimonialCarousel } from './media.js';
 import { navMenu, tableOfContents } from './navigation.js';
 import { scrollytelling } from './scrollytelling.js';
+import { scene } from './scene.js';
 import { authorBox, mediaCarousel, offCanvas, progressTracker, searchForm, textPath, toggle, videoPlaylist } from './extra.js';
 
 /** Renderers of the built-in widget library, by widget name. */
@@ -18,9 +19,13 @@ export const builtInWidgets: Record<string, WidgetRenderer> = {
   'table-of-contents': tableOfContents, form, 'code-highlight': codeHighlight, hotspot,
   toggle, 'text-path': textPath, 'video-playlist': videoPlaylist, 'media-carousel': mediaCarousel,
   'progress-tracker': progressTracker, 'search-form': searchForm, 'author-box': authorBox, 'off-canvas': offCanvas,
-  scrollytelling,
+  scrollytelling, scene,
 };
 
 export { createContext, type RenderOptions, type WidgetContext, type WidgetRenderer } from './context.js';
 export { videoEmbedUrl, formatNumber } from './basic.js';
 export { colorValue, scrollytellingCss } from './scrollytelling.js';
+export {
+  sceneCss, sceneLayerState, sceneLayerStyle, sceneFrame, sceneCaptionVisible, sceneProgress, ease as sceneEase,
+  SCENE_LAYER_TYPES, SCENE_LAYER_MIMES, type SceneKeyframe, type SceneLayerState, type SceneLayerType, type SceneEasing,
+} from './scene.js';

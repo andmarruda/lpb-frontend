@@ -88,7 +88,39 @@ class LpbDemoSeeder extends Seeder
             $this->block('flex', [$this->widget('scrollytelling', ['steps' => $steps(['#e0f2fe', '#fef3c7', '#dcfce7']), 'background_color' => '#f8fafc', 'progress' => true])]),
             $this->block('flex', [$this->widget('heading', ['text' => 'Horizontal story', 'tag' => 'h2']), $this->widget('spacer', ['height' => 400])]),
             $this->block('flex', [$this->widget('scrollytelling', ['direction' => 'horizontal', 'layout' => 'overlay', 'steps' => $steps(['#1e293b', '#334155', '#0f172a']), 'progress' => true])]),
+            $this->block('flex', [$this->widget('heading', ['text' => 'Scenes', 'tag' => 'h2']), $this->widget('spacer', ['height' => 400])]),
+            $this->block('flex', [$this->widget('scene', $this->scene($images))]),
+            $this->block('flex', [$this->widget('spacer', ['height' => 400])]),
+            $this->block('flex', [$this->widget('scene', ['trigger' => 'enter', 'duration' => 600, 'height' => '60vh'] + $this->scene($images))]),
             $this->block('flex', [$this->widget('spacer', ['height' => 600])]),
+        ];
+    }
+
+    /** An animated scene (ADR 15): a background, a pose sequence and a layer crossing the stage. */
+    private function scene(array $images): array
+    {
+        return [
+            'label' => 'A vehicle crosses the street',
+            'background_color' => '#e0f2fe',
+            'scroll_length' => '200vh',
+            'captions' => [
+                ['text' => '<p>First caption</p>', 'from' => 0, 'to' => 0.4, 'position' => 'top'],
+                ['text' => '<p>Second caption</p>', 'from' => 0.6, 'to' => 1, 'position' => 'top'],
+            ],
+            'layers' => [
+                ['media' => ['$media' => $images[0]], 'placements' => [['anchor' => 'bottom', 'width' => '100%', 'fit' => 'cover']]],
+                [
+                    'type' => 'frames', 'alt' => 'Person', 'z' => 1,
+                    'frames' => [['image' => ['$media' => $images[1]]], ['image' => ['$media' => $images[2]]]],
+                    'keyframes' => [['at' => 0, 'progress' => 0], ['at' => 0.5, 'progress' => 1, 'easing' => 'step']],
+                    'placements' => [['anchor' => 'bottom-left', 'offset_x' => '10%', 'width' => '20%']],
+                ],
+                [
+                    'media' => ['$media' => $images[1]], 'alt' => 'Vehicle', 'z' => 2,
+                    'keyframes' => [['at' => 0, 'x' => -50], ['at' => 1, 'x' => 50, 'easing' => 'linear']],
+                    'placements' => [['anchor' => 'center', 'width' => '30%']],
+                ],
+            ],
         ];
     }
 

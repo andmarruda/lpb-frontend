@@ -10,7 +10,7 @@ test.describe('delivery API', () => {
     const payload = await response.json();
     expect(payload.format_version).toBe(1);
     expect(payload.revision_id).toBeTruthy();
-    expect(payload.blocks.length).toBe(49);
+    expect(payload.blocks.length).toBe(50);
 
     const etag = response.headers()['etag'];
     expect((await request.get(`${API}/pages/widgets`, { headers: { 'If-None-Match': etag } })).status()).toBe(304);

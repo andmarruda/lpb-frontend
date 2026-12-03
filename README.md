@@ -41,7 +41,8 @@ image-carousel, anchor, call-to-action, price-table, price-list, flip-box,
 countdown, animated-headline, blockquote, share-buttons, nav-menu, slides,
 testimonial-carousel (reviews), table-of-contents, form, code-highlight,
 hotspot, toggle, text-path, video-playlist, media-carousel, progress-tracker,
-search-form, author-box, off-canvas and scrollytelling. Their schemas live in the Laravel package; `fixtures/widgets.json`
+search-form, author-box, off-canvas, scrollytelling and scene (animated
+scenes). Their schemas live in the Laravel package; `fixtures/widgets.json`
 is its export (`php artisan lpb:widgets:schema`) and
 `fixtures/widgets.d.ts` the generated config types (`php artisan lpb:types`).
 
