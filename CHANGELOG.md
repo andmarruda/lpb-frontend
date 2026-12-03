@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [0.0.3] — 2026-12-03
 
+Renders the widgets of the Laravel package 0.1.1-beta.4.
+
 ### Added
 
 #### `@andmarruda/lpb-core`

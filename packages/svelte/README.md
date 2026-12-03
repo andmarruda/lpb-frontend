@@ -1,7 +1,7 @@
 # @andmarruda/lpb-svelte
 
 Svelte 5 renderer of Laravel Page Builder pages — part of
-[Laravel Page Builder](https://github.com/andmarruda/lpb). Renders the 48
+[Laravel Page Builder](https://github.com/andmarruda/lpb). Renders the 50
 built-in widgets through [`@andmarruda/lpb-core`](https://www.npmjs.com/package/@andmarruda/lpb-core)
 and your own components for any widget name, with the page's scoped styles
 and interactive behaviours.
