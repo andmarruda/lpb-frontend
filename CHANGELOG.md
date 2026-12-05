@@ -4,9 +4,9 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.0.4] — 2026-12-05
 
-Follows live sessions of the Laravel package (ADR 16).
+Follows live sessions of the Laravel package 0.1.1-beta.5 (ADR 16).
 
 ### Added
 

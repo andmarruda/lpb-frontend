@@ -1,6 +1,6 @@
 {
   "name": "@andmarruda/lpb-core",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Framework-agnostic core of Laravel Page Builder: page tree types, 50 built-in widgets, sanitiser, styles, behaviours, editor store and API client",
   "keywords": [
     "laravel",
