@@ -53,4 +53,29 @@ Scenes dispatch `lpb:scene-progress` and listen to `lpb:scene-seek`
 `registerSceneLayer(type, factory)`. Set a scene's height with
 `--lpb-scene-height` in its styles (default `100vh`).
 
+## Live build mode
+
+Show a page being built in real time, for example by an AI agent, or build
+a finished page again as a replay (ADR 16 of the Laravel package). The
+framework packages wrap this in `<LpbLive>`; the core pieces are:
+
+- `LpbClient`: `startLive(pageId)` returns the signed viewer `url`;
+  `saveTree(id, tree, version, narration)`, `sayLive(id, text)`,
+  `endLive(id)`.
+- `connectLive(url, { onStart, onOps, onEnd })`: Server-Sent Events, with
+  polling (`?after={seq}`) when `EventSource` is missing or two streams in
+  a row bring nothing.
+- `timelineFromTree(tree, narrate?)`: the operations that build a finished
+  page, in reading order.
+- `applyLiveOp(payload, op)`: the payload after one operation.
+- `LivePlayer`: paces operations (catching up after bursts), types text
+  with a caret, fades nodes in and out, moves them (FLIP), flashes updates,
+  previews scenes and scrollytelling, scrolls to each change, and shows the
+  narration. Fixed frames (`16:9`, `9:16`, `1:1`) are laid out at video
+  size and scaled to fit, ready for screen recording. With reduced motion,
+  changes are applied without animation.
+
+Theme it with `--lpb-live-background` and `--lpb-live-panel-width`, and the
+`.lpb-live-*` classes in `styles.css`.
+
 MIT © Anderson Arruda

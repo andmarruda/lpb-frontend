@@ -1,8 +1,8 @@
 import { Component, Input, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
-import { LpbPageComponent } from '../src/index';
+import { LpbLiveComponent, LpbPageComponent } from '../src/index';
 
 @Component({ selector: 'test-heading', standalone: true, template: '<strong class="custom">{{ config.text }}!</strong>' })
 class HeadingComponent {
@@ -52,5 +52,32 @@ describe('LpbPageComponent', () => {
 
   it('renders nothing without a payload', () => {
     expect(render({ payload: null }).innerHTML).toBe('');
+  });
+});
+
+describe('LpbLiveComponent', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('builds a finished tree in a frame, with narration', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(LpbLiveComponent);
+    let ended = false;
+    fixture.componentInstance.end.subscribe(() => { ended = true; });
+    fixture.componentRef.setInput('tree', pageFixture);
+    fixture.componentRef.setInput('frame', '16:9');
+    fixture.componentRef.setInput('narrate', () => 'Building');
+    fixture.detectChanges();
+    document.body.appendChild(fixture.nativeElement);
+    const host: HTMLElement = fixture.nativeElement;
+
+    expect(host.querySelector('.lpb-live')!.getAttribute('data-frame')).toBe('16:9');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(ended).toBe(true);
+    });
+    fixture.detectChanges();
+    expect(pageHtml(host)).toBe(normalizeHtml(expectedHtml(pageFixture)));
+    expect(host.querySelector('.lpb-live-say')!.textContent).toBe('Building');
   });
 });

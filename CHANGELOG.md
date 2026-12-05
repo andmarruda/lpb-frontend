@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Follows live sessions of the Laravel package (ADR 16).
+
+### Added
+
+#### `@andmarruda/lpb-core`
+- Live build mode: `connectLive` (Server-Sent Events with a polling
+  fallback), `timelineFromTree`, `applyLiveOp`, `playLive` and
+  `LivePlayer`. The player paces operations and animates them on the real
+  page: nodes enter and leave, text is typed, moves use FLIP, updates
+  flash, and scenes and scrollytelling are previewed. It also shows
+  narration, scales fixed frames (`16:9`, `9:16`, `1:1`), and has speed,
+  pause and loop. It respects reduced motion and marks the page
+  `aria-busy` while building.
+- `LpbClient`: `startLive`, `sayLive` and `endLive`, and an optional
+  `narration` argument on `saveTree`.
+- Styles for the `.lpb-live-*` classes.
+
+#### `@andmarruda/lpb-react`, `-vue`, `-svelte`, `-angular`
+- `<LpbLive>` (`lpb-live` in Angular): follows a live session (`url`) or
+  replays a finished `tree`, rendered with the package's own `LpbPage`.
+
 ## [0.0.3] — 2026-12-03
 
 Renders the widgets of the Laravel package 0.1.1-beta.4.

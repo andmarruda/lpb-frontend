@@ -1,9 +1,9 @@
 import { createApp, createSSRApp, defineComponent, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
 import type { PagePayload } from '@andmarruda/lpb-core';
-import { LpbPage } from '../src/index.js';
+import { LpbLive, LpbPage } from '../src/index.js';
 
 const apps: Array<() => void> = [];
 afterEach(() => { apps.splice(0).forEach((u) => u()); document.body.innerHTML = ''; });
@@ -61,5 +61,25 @@ describe('LpbPage', () => {
     await nextTick();
     expect(normalizeHtml(container.querySelector('.lpb-page')!.outerHTML)).toBe(normalizeHtml(expectedHtml(pageFixture)));
     app.unmount();
+  });
+});
+
+describe('LpbLive', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('builds a finished tree in a frame, with narration', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    let ended = false;
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const app = createApp({ render: () => h(LpbLive, { tree: pageFixture, frame: '9:16', narrate: () => 'Building', onEnd: () => { ended = true; } }) });
+    app.mount(container);
+    apps.push(() => app.unmount());
+
+    expect(container.querySelector('.lpb-live')!.getAttribute('data-frame')).toBe('9:16');
+    await vi.waitFor(() => expect(ended).toBe(true));
+    await nextTick();
+    expect(pageHtml(container)).toBe(normalizeHtml(expectedHtml(pageFixture)));
+    expect(container.querySelector('.lpb-live-say')!.textContent).toBe('Building');
   });
 });

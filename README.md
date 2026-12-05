@@ -88,6 +88,14 @@ createRoot(document.getElementById('lpb-app')!).render(
 - **Custom widgets**: define them in Laravel (`php artisan lpb:make-widget`)
   and pass a component for their name; components receive `config` and
   `instance`. A component with the name of a built-in widget replaces it.
+- **Live build mode**: start a session with `client.startLive(pageId)` (or
+  `POST editor/pages/{page}/live`) and give viewers its `url`:
+  `<LpbLive url={url} frame="16:9" />`. Each save of the page then appears
+  as it happens, with the agent's narration (`saveTree(..., narration)`).
+  `<LpbLive tree={payload} loop />` builds a finished page again, as an
+  advertisement. Props: `frame` (`responsive`, `16:9`, `9:16`, `1:1`),
+  `narration` (`right`, `left`, `none`), `speed` (0.5 to 4), `loop`,
+  `paused`, plus the `LpbPage` props.
 - **Editors**: `TreeStore` (commands, undo/redo, dirty state) and
   `LpbClient` (save with conflict and validation errors, publish, revisions,
   rollback, restore, preview) are the building blocks; `<LpbPage static>`

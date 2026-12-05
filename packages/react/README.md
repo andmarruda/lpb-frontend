@@ -27,4 +27,13 @@ frontends use `usePagePayload({ slug })`.
 Components receive the widget's `config` and `instance`; a component with
 the name of a built-in widget replaces it.
 
+Live build mode: `LpbLive` shows a page being built in real time from a
+live session's signed viewer URL, or builds a finished page again
+(replay).
+
+```tsx
+<LpbLive url={viewerUrl} frame="16:9" narration="right" />
+<LpbLive tree={payload} loop speed={1.5} />
+```
+
 MIT © Anderson Arruda

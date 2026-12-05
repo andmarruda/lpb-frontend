@@ -55,4 +55,24 @@ describe('LpbClient', () => {
     await new LpbClient({ fetch }).publish('p1');
     expect(fetch.mock.calls[0][1].headers['X-XSRF-TOKEN']).toBe('abc=');
   });
+
+  it('starts, narrates and ends live sessions, and saves with narration', async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(json(201, { id: 's1', url: 'https://site.test/lpb/api/live/t?signature=x', expires_at: 'later' }))
+      .mockResolvedValueOnce(json(200, { tree_version: 2, blocks: [] }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const client = new LpbClient({ fetch });
+
+    expect((await client.startLive('p1')).url).toContain('/live/t');
+    await client.saveTree('p1', { blocks: [] }, 1, 'Adding the hero');
+    await client.sayLive('p1', 'Thinking');
+    await client.endLive('p1');
+
+    expect(fetch.mock.calls.map(([url, init]) => `${init.method} ${url}`)).toEqual([
+      'POST /lpb/api/editor/pages/p1/live', 'PUT /lpb/api/editor/pages/p1/tree', 'POST /lpb/api/editor/pages/p1/live/say', 'DELETE /lpb/api/editor/pages/p1/live',
+    ]);
+    expect(JSON.parse(fetch.mock.calls[1][1].body).narration).toBe('Adding the hero');
+    expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({ text: 'Thinking' });
+  });
 });

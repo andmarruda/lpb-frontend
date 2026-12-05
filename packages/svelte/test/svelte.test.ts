@@ -1,7 +1,7 @@
 import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
-import { LpbPage } from '../src/lib/index.js';
+import { LpbLive, LpbPage } from '../src/lib/index.js';
 import Custom from './Custom.svelte';
 
 const mounted: Array<Record<string, any>> = [];
@@ -47,5 +47,24 @@ describe('LpbPage', () => {
     const buttons = container.querySelectorAll<HTMLButtonElement>('[role="tab"]');
     buttons[1].click();
     expect(buttons[1].getAttribute('aria-selected')).toBe('true');
+  });
+});
+
+describe('LpbLive', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('builds a finished tree in a frame, with narration', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    let ended = false;
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    mounted.push(mount(LpbLive, { target, props: { tree: pageFixture, frame: '1:1', narrate: () => 'Building', onend: () => { ended = true; } } as any }));
+    flushSync();
+
+    expect(target.querySelector('.lpb-live')!.getAttribute('data-frame')).toBe('1:1');
+    await vi.waitFor(() => expect(ended).toBe(true));
+    flushSync();
+    expect(pageHtml(target)).toBe(normalizeHtml(expectedHtml(pageFixture)));
+    expect(target.querySelector('.lpb-live-say')!.textContent).toBe('Building');
   });
 });

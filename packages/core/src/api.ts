@@ -136,8 +136,9 @@ export class LpbClient {
   }
 
   /** @throws ConflictError | ValidationError */
-  saveTree(id: string, tree: Pick<WorkingTree, 'blocks'>, expectedVersion: number): Promise<WorkingTree> {
-    return this.request<WorkingTree>('PUT', `/editor/pages/${id}/tree`, { tree: { blocks: tree.blocks }, expected_version: expectedVersion }) as Promise<WorkingTree>;
+  /** Save the working tree; `narration` is shown with the change in an open live session. */
+  saveTree(id: string, tree: Pick<WorkingTree, 'blocks'>, expectedVersion: number, narration?: string): Promise<WorkingTree> {
+    return this.request<WorkingTree>('PUT', `/editor/pages/${id}/tree`, { tree: { blocks: tree.blocks }, expected_version: expectedVersion, ...(narration ? { narration } : {}) }) as Promise<WorkingTree>;
   }
 
   publish(id: string): Promise<PageDetail & { revision_id: string }> {
@@ -193,6 +194,20 @@ export class LpbClient {
 
   previewToken(id: string): Promise<{ url: string; expires_at: string }> {
     return this.request('POST', `/editor/pages/${id}/preview-token`) as Promise<{ url: string; expires_at: string }>;
+  }
+
+  /** Start a live build session (ADR 16); viewers open the returned url with <LpbLive>. */
+  startLive(id: string): Promise<{ id: string; url: string; expires_at: string }> {
+    return this.request('POST', `/editor/pages/${id}/live`) as Promise<{ id: string; url: string; expires_at: string }>;
+  }
+
+  /** Narration in the open live session, without a save. */
+  async sayLive(id: string, text: string): Promise<void> {
+    await this.request('POST', `/editor/pages/${id}/live/say`, { text });
+  }
+
+  async endLive(id: string): Promise<void> {
+    await this.request('DELETE', `/editor/pages/${id}/live`);
   }
 
   private async request<T>(method: string, path: string, body?: unknown, nullOn404 = false): Promise<T | null> {

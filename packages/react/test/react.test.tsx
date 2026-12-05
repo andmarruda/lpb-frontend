@@ -1,9 +1,9 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
-import { LpbPage, styleObject } from '../src/index.js';
+import { LpbLive, LpbPage, styleObject } from '../src/index.js';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -61,5 +61,22 @@ describe('LpbPage', () => {
 
   it('converts style strings', () => {
     expect(styleObject('font-size:12px; --lpb-x: 3;background-image:url("a;b")')).toMatchObject({ fontSize: '12px', '--lpb-x': '3' });
+  });
+});
+
+describe('LpbLive', () => {
+  // The player renders from timers, outside act()
+  afterEach(() => { vi.unstubAllGlobals(); (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true; });
+
+  it('builds a finished tree in a frame, with narration', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    let ended = false;
+    const container = mount(<LpbLive tree={pageFixture} frame="16:9" narrate={() => 'Building'} onEnd={() => { ended = true; }} />);
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = false;
+    expect(container.querySelector('.lpb-live')!.getAttribute('data-frame')).toBe('16:9');
+    expect(container.querySelector('.lpb-live-narration')!.getAttribute('aria-live')).toBe('polite');
+    await vi.waitFor(() => expect(ended).toBe(true));
+    expect(pageHtml(container)).toBe(normalizeHtml(expectedHtml(pageFixture)));
+    expect(container.querySelector('.lpb-live-say')!.textContent).toBe('Building');
   });
 });
