@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LivePlayer, SCENE_RELEASE_EVENT, SCENE_SEEK_EVENT, applyLiveOp, connectLive, renderPage, renderToString, timelineFromTree, type LiveMarker, type LiveOp, type LivePlayerOptions, type PagePayload } from '../src/index.js';
+import { LivePlayer, SCENE_RELEASE_EVENT, SCENE_SEEK_EVENT, applyLiveOp, enhance, connectLive, renderPage, renderToString, timelineFromTree, type LiveMarker, type LiveOp, type LivePlayerOptions, type PagePayload } from '../src/index.js';
 import { instance, payload } from './helpers.js';
 
 /** Operations computed by the server's TreeDiff (lpb tests/Unit/Live), with the trees around them */
@@ -230,19 +230,42 @@ describe('LivePlayer', () => {
     for (const marker of markers) expect(marker.end).toBeGreaterThanOrEqual(marker.start);
   });
 
-  it('holds a changed scene on its still frame, once per burst, and releases it at the end (ADR 20)', async () => {
-    const { viewport, onEnd, player } = mount();
+  it('holds a changed scene on its still frame across re-renders, once per burst, and releases it at the end (ADR 20)', async () => {
+    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => setTimeout(() => fn(performance.now()), 0));
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id));
+    let cleanup = () => {};
+    // Like the framework packages: every render enhances the page again
+    const { viewport, onEnd, player } = mount({
+      onTree: (tree) => {
+        cleanup();
+        viewport.innerHTML = renderToString(renderPage(tree));
+        cleanup = enhance(viewport);
+      },
+    });
     const seeks: Array<{ progress: number; hold?: boolean }> = [];
     const released = vi.fn();
     viewport.addEventListener(SCENE_SEEK_EVENT, (event) => seeks.push((event as CustomEvent).detail), true);
     viewport.addEventListener(SCENE_RELEASE_EVENT, released, true);
-    player.start(payload([block('A', [sceneWidget('01JBSCENE0000000000000000001')])]));
-    const update = (seq: number): LiveOp => ({ seq, op: 'update', kind: 'widget', id: '01JBSCENE0000000000000000001', node: sceneWidget('01JBSCENE0000000000000000001') as any });
+    const sceneId = '01JBSCENE0000000000000000001';
+    player.start(payload([block('A', [sceneWidget(sceneId), heading('Title')])]));
+    const update = (seq: number, id = sceneId, node: any = sceneWidget(sceneId)): LiveOp => ({ seq, op: 'update', kind: 'widget', id, node });
     player.push([update(1), update(2)]);
+    await vi.waitFor(() => expect(seeks).toHaveLength(1));
+    expect(seeks[0]).toEqual({ progress: 0.8, hold: true });
+    const scene = () => viewport.querySelector<HTMLElement>('.lpb-scene')!;
+    expect(scene().dataset.lpbHeld).toBe('0.8');
+    // Another change re-renders the page: the scene stays held
+    const other = (player as any).payload.blocks[0].widgets[1];
+    player.push([update(3, other.id, { ...other, config: { ...other.config, text: 'Other' } })]);
+    await vi.waitFor(() => expect(viewport.querySelector('h2')!.textContent).toBe('Other'));
+    // The re-render replaced the scene's element: the player holds it again
+    await vi.waitFor(() => expect(scene().dataset.lpbHeld).toBe('0.8'));
+    expect(seeks.at(-1)).toEqual({ progress: 0.8, hold: true });
     player.end();
     await vi.waitFor(() => expect(onEnd).toHaveBeenCalled());
-    expect(seeks).toEqual([{ progress: 0.8, hold: true }]);
-    await vi.waitFor(() => expect(released).toHaveBeenCalled());
+    expect(released).toHaveBeenCalled();
+    expect(scene().dataset.lpbHeld).toBeUndefined();
+    vi.unstubAllGlobals();
   });
 
   it('records from the option: a 16:9 frame and the recording class', () => {

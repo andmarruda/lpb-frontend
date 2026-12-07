@@ -63,11 +63,19 @@ test('live: a scene plays when it is added and stays assembled until the finale 
     id: ulid(), widget: 'scene', schema_version: 1, styles: [],
     config: { label: 'Vehicle', layers: [{ media: { $media: image.id }, alt: 'Vehicle', keyframes: [{ at: 0, x: -50 }, { at: 1, x: 50, easing: 'linear' }], placements: [{ anchor: 'center', width: '30%' }] }] },
   };
-  await save(request, headers, created.id, [{ id: ulid(), type: 'flex', styles: [], children: [], widgets: [scene] }], 'Adding the scene');
+  const sceneBlock = { id: ulid(), type: 'flex', styles: [], children: [], widgets: [scene] };
+  await save(request, headers, created.id, [sceneBlock], 'Adding the scene');
   const element = page.locator('.lpb-live-viewport .lpb-scene');
+  const x = () => element.locator('.lpb-scene__layer').evaluate((el) => el.style.getPropertyValue('--lpb-scene-x'));
   // Held by the player on its still frame (static_at 1: the vehicle on the right)
   await expect(element).toHaveAttribute('data-lpb-held', '1', { timeout: 15_000 });
-  await expect.poll(() => element.locator('.lpb-scene__layer').evaluate((el) => el.style.getPropertyValue('--lpb-scene-x')), { timeout: 15_000 }).toBe('50');
+  await expect.poll(x, { timeout: 15_000 }).toBe('50');
+
+  // A later change re-renders the page: the scene stays assembled
+  await save(request, headers, created.id, [sceneBlock, hero(ulid(), ulid(), 'After the scene')], 'Adding a heading');
+  await expect(page.locator('.lpb-live-viewport h1')).toHaveText('After the scene', { timeout: 15_000 });
+  await expect(element).toHaveAttribute('data-lpb-held', '1');
+  expect(await x()).toBe('50');
 
   expect((await request.delete(`${API}/editor/pages/${created.id}/live`, { headers })).status()).toBe(204);
   await expect(element).not.toHaveAttribute('data-lpb-held', '1', { timeout: 20_000 });

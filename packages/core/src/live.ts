@@ -423,7 +423,9 @@ export class LivePlayer {
   private markStart: number | null = null;
   private keys: ((event: KeyboardEvent) => void) | null = null;
   /** Scenes the player holds on their still frame until the finale */
-  private held = new Set<HTMLElement>();
+  private held = new Map<string, number>();
+  /** Undoes a running overview finale */
+  private undoOverview: (() => void) | null = null;
 
   constructor(private host: HTMLElement, private options: LivePlayerOptions) {
     this.speed = clamp(options.speed ?? 1, 0.5, 4);
@@ -456,6 +458,8 @@ export class LivePlayer {
     this.marks = [];
     this.markStart = null;
     this.held.clear();
+    this.undoOverview?.();
+    this.undoOverview?.();
     this.began = Date.now();
     clearInterval(this.ticker);
     this.ticker = setInterval(() => this.tick(), 1000);
@@ -521,6 +525,7 @@ export class LivePlayer {
     clearInterval(this.ticker);
     cancelAnimationFrame(this.tracking);
     if (this.keys) document.removeEventListener('keydown', this.keys);
+    this.undoOverview?.();
   }
 
   /** Every operation played so far, with its start and end in ms from the first one (ADR 20). */
@@ -592,9 +597,8 @@ export class LivePlayer {
     const badge = this.host.querySelector<HTMLElement>('.lpb-live-badge');
     if (badge) badge.textContent = this.labels.badgeDone;
     // Scenes held at their still frame while building follow the scroll again
-    const held = new Set([...this.held, ...this.host.querySelectorAll<HTMLElement>('.lpb-live-viewport [data-lpb-held]')]);
     this.held.clear();
-    held.forEach((scene) => { if (scene.isConnected) scene.dispatchEvent(new CustomEvent(SCENE_RELEASE_EVENT)); });
+    this.host.querySelectorAll<HTMLElement>('.lpb-live-viewport [data-lpb-held]').forEach((scene) => scene.dispatchEvent(new CustomEvent(SCENE_RELEASE_EVENT)));
     const finale = this.options.finale ?? 'auto';
     if (!finale) return;
     const generation = this.generation;
@@ -606,6 +610,15 @@ export class LivePlayer {
       this.toTop('smooth');
       void this.overview(generation);
     }, this.reduced ? 0 : 900);
+  }
+
+  /** Scenes the player held keep their still frame when a re-render replaced their element. */
+  private rehold(): void {
+    for (const [id, at] of this.held) {
+      this.element(id)?.querySelectorAll<HTMLElement>('[data-lpb="scene"]:not([data-lpb-held])').forEach((scene) => {
+        scene.dispatchEvent(new CustomEvent(SCENE_SEEK_EVENT, { detail: { progress: at, hold: true } }));
+      });
+    }
   }
 
   /** Whether the page is more than three screens tall. */
@@ -693,16 +706,24 @@ export class LivePlayer {
     stage.classList.add('lpb-live-overview');
     viewport.style.height = `${height}px`;
     const out = [{ transform: 'none' }, { transform: `translateY(32px) scale(${scale})` }];
+    const animations: Animation[] = [];
+    // Also undone by a restart or destroy, so the stage never stays zoomed out
+    const undo = () => {
+      animations.forEach((animation) => animation.cancel());
+      viewport.style.height = '';
+      stage.classList.remove('lpb-live-overview');
+      if (this.undoOverview === undo) this.undoOverview = null;
+    };
+    this.undoOverview = undo;
     const zoom = viewport.animate(out, { duration: 1500, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'forwards' });
+    animations.push(zoom);
     await zoom.finished.catch(() => undefined);
     await wait(3800);
-    if (generation !== this.generation) return;
+    if (generation !== this.generation || this.undoOverview !== undo) return;
     const back = viewport.animate([...out].reverse(), { duration: 1300, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'forwards' });
+    animations.push(back);
     await back.finished.catch(() => undefined);
-    zoom.cancel();
-    back.cancel();
-    viewport.style.height = '';
-    stage.classList.remove('lpb-live-overview');
+    undo();
   }
 
   private async step(op: LiveOp, speed: number, generation: number): Promise<void> {
@@ -727,6 +748,7 @@ export class LivePlayer {
     this.render();
     await frames();
     if (generation !== this.generation) return;
+    this.rehold();
 
     const element = op.id && op.op !== 'remove' ? this.element(op.id) : null;
     if (!element) {
@@ -757,7 +779,7 @@ export class LivePlayer {
     }
     // A node changed again later in the queue previews once, after its last change
     const again = this.queue.some((next) => next.id === op.id && next.op !== 'narrate');
-    const preview = again ? Promise.resolve() : this.preview(element, pace, generation);
+    const preview = again ? Promise.resolve() : this.preview(element, op.id, pace, generation);
 
     await Promise.all([wait(Math.max(pace(base), typing)), preview]);
     element.classList.remove('lpb-live-enter', 'lpb-live-enter-block', 'lpb-live-enter-media', 'lpb-live-flash');
@@ -968,7 +990,7 @@ export class LivePlayer {
    *
    * @returns When the preview is over
    */
-  private async preview(element: HTMLElement, pace: (ms: number) => number, generation: number): Promise<void> {
+  private async preview(element: HTMLElement, id: string | undefined, pace: (ms: number) => number, generation: number): Promise<void> {
     const scrolly = element.querySelector<HTMLElement>('[data-lpb="scrolly"]');
     const steps = scrolly?.querySelectorAll('.lpb-scrolly__step').length ?? 0;
     const walk = pace(1600);
@@ -980,7 +1002,7 @@ export class LivePlayer {
     if (!scene) return;
     const still = sceneProgress(scene.dataset.staticAt, 1);
     const seek = (progress: number) => scene.dispatchEvent(new CustomEvent(SCENE_SEEK_EVENT, { detail: { progress, hold: true } }));
-    this.held.add(scene);
+    if (id) this.held.set(id, still);
     if (this.reduced) {
       seek(still);
       return;

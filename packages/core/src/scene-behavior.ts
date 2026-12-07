@@ -109,6 +109,15 @@ export function sceneStill(hash = typeof location !== 'undefined' ? location.has
   return { node: match[1] ? match[1].toLowerCase() : null, progress: sceneProgress(match[2]) };
 }
 
+/** The nearest ancestor that scrolls its content, or null for the window. */
+function scrollerOf(element: HTMLElement): HTMLElement | null {
+  for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    const overflow = getComputedStyle(parent).overflowY;
+    if (overflow === 'auto' || overflow === 'scroll') return parent;
+  }
+  return null;
+}
+
 /** Shows a scene at one moment, without pinning, loops or triggers. */
 function stillScene(element: HTMLElement, progress: number, apply: (at: number) => void): Cleanup {
   element.dataset.lpbStill = '1';
@@ -292,32 +301,47 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
     }
   }
 
+  // A hold outlives re-renders: a behaviour started again on the same element keeps it (ADR 20)
+  let held = element.dataset.lpbHeld !== undefined;
+  const hold = (at: number) => {
+    held = true;
+    element.dataset.lpbHeld = String(at);
+  };
+  const unhold = () => {
+    held = false;
+    delete element.dataset.lpbHeld;
+  };
+
   if (trigger === 'scroll') {
-    // 0 when the scene's top reaches the top of the viewport, 1 when the pinned stage reaches the scene's bottom
+    // The stage pins to the nearest scrolling element: the window, or a framed live player's viewport
+    const scroller = scrollerOf(element);
+    // 0 when the scene's top reaches the top of the scroller, 1 when the pinned stage reaches the scene's bottom
     const range = () => element.getBoundingClientRect().height - (stage.getBoundingClientRect().height || window.innerHeight);
     const progress = () => {
-      const top = element.getBoundingClientRect().top;
+      const top = element.getBoundingClientRect().top - (scroller ? scroller.getBoundingClientRect().top : 0);
       const distance = range();
       return distance > 0 ? -top / distance : top <= 0 ? 1 : 0;
     };
-    let held = false;
     const update = () => { frame = 0; if (!held) apply(progress()); };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    apply(progress(), false);
+    apply(held ? sceneProgress(element.dataset.lpbHeld, staticAt) : progress(), false);
     onScrollWhileVisible(element, schedule, cleanups);
     on(element, SCENE_SEEK_EVENT, (event: CustomEvent<{ progress?: number; hold?: boolean }>) => {
       const at = sceneProgress(event.detail?.progress);
       if (event.detail?.hold) {
-        held = true;
-        element.dataset.lpbHeld = '1';
+        hold(at);
       } else if (!held) {
-        window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top + Math.max(0, range()) * at });
+        const box = element.getBoundingClientRect();
+        // Screen pixels to the scroller's own pixels (a framed player is scaled)
+        const scale = element.offsetHeight ? box.height / element.offsetHeight : 1;
+        const delta = (box.top - (scroller ? scroller.getBoundingClientRect().top : 0) + Math.max(0, range()) * at) / scale;
+        if (scroller) scroller.scrollTo({ top: scroller.scrollTop + delta });
+        else window.scrollTo({ top: window.scrollY + delta });
       }
       apply(at);
     }, cleanups);
     on(element, SCENE_RELEASE_EVENT, () => {
-      held = false;
-      delete element.dataset.lpbHeld;
+      unhold();
       apply(progress());
     }, cleanups);
   } else {
@@ -338,8 +362,11 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
       start = null;
       frame = requestAnimationFrame(tick);
     };
-    let played = false;
+    let played = held;
+    let shown = false;
     const visible = (isVisible: boolean) => {
+      shown = isVisible;
+      if (held) return;
       if (trigger === 'loop') {
         if (isVisible) play(); else stop();
       } else if (isVisible && !played) {
@@ -354,16 +381,19 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
     } else {
       visible(true);
     }
-    on(element, SCENE_SEEK_EVENT, (event: CustomEvent<{ progress?: number }>) => {
+    on(element, SCENE_SEEK_EVENT, (event: CustomEvent<{ progress?: number; hold?: boolean }>) => {
       stop();
       played = true;
-      apply(sceneProgress(event.detail?.progress));
+      const at = sceneProgress(event.detail?.progress);
+      if (event.detail?.hold) hold(at);
+      apply(at);
     }, cleanups);
     on(element, SCENE_RELEASE_EVENT, () => {
-      // A looping scene plays on; a scene played once stays where the seek left it
-      if (trigger === 'loop') play();
+      unhold();
+      // A looping scene plays on while shown; a scene played once stays where the seek left it
+      if (trigger === 'loop' && (shown || !hasObserver)) play();
     }, cleanups);
-    apply(0, false);
+    apply(held ? sceneProgress(element.dataset.lpbHeld, staticAt) : 0, false);
   }
 
   return () => {
@@ -374,7 +404,6 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
     time = undefined;
     apply(staticAt, false);
     delete element.dataset.lpbMode;
-    delete element.dataset.lpbHeld;
     element.style.removeProperty('--lpb-scene-progress');
   };
 }

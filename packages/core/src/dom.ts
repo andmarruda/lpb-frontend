@@ -8,8 +8,10 @@ export function on(target: EventTarget, type: string, listener: (event: any) => 
 }
 
 /**
- * Calls `schedule` on window scroll and resize, only while the element is on
- * screen (always, without IntersectionObserver), and once when it starts.
+ * Calls `schedule` on window scroll and resize, and on the scroll of any
+ * scrolling element (a framed live player scrolls its own viewport), only
+ * while the element is on screen (always, without IntersectionObserver),
+ * and once when it starts.
  */
 export function onScrollWhileVisible(element: Element, schedule: () => void, cleanups: Cleanup[]): void {
   let listening = false;
@@ -18,10 +20,13 @@ export function onScrollWhileVisible(element: Element, schedule: () => void, cle
     listening = enable;
     if (enable) {
       window.addEventListener('scroll', schedule, { passive: true });
+      // Scroll events of elements do not bubble: catch them on the way down
+      document.addEventListener('scroll', schedule, { passive: true, capture: true });
       window.addEventListener('resize', schedule);
       schedule();
     } else {
       window.removeEventListener('scroll', schedule);
+      document.removeEventListener('scroll', schedule, { capture: true });
       window.removeEventListener('resize', schedule);
     }
   };

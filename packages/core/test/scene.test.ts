@@ -436,4 +436,43 @@ describe('scene hold and stills (ADR 20)', () => {
     expect(root.dataset.lpbStill).toBe('1');
     expect(x(layer(root, 0))).toBe('-10');
   });
+
+  it('keeps a hold when the behaviour starts again on the same element, and a held loop does not play', () => {
+    const { observers } = stubObservers();
+    const fire = (isIntersecting: boolean) => {
+      const observer = observers.filter((o) => o.options?.threshold === 0.5).at(-1)!;
+      observer.callback([{ target: observer.targets[0], isIntersecting } as any], observer as any);
+    };
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => frames.push(fn));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    const root = mount({ trigger: 'loop', duration: 1000, layers: [{ media: image(1), keyframes: [{ at: 0, x: -60 }, { at: 1, x: 40, easing: 'linear' }] }] });
+    let cleanup = enhance(root.parentElement);
+    root.dispatchEvent(new CustomEvent(SCENE_SEEK_EVENT, { detail: { progress: 0.5, hold: true } }));
+    cleanup();
+    cleanup = enhance(root.parentElement);
+    expect(x(layer(root, 0))).toBe('-10');
+    fire(true);
+    expect(frames).toHaveLength(0); // held: no play
+    root.dispatchEvent(new CustomEvent(SCENE_RELEASE_EVENT));
+    expect(frames.length).toBeGreaterThan(0); // shown and released: plays
+    cleanup();
+  });
+
+  it('measures scroll progress against the scrolling element it is pinned in', () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { fn(0); return 0; });
+    document.body.innerHTML = `<div class="scroller" style="overflow-y:auto"><div class="lpb-page">${render({ layers: [{ media: image(1), keyframes: [{ at: 0, x: -60 }, { at: 1, x: 40, easing: 'linear' }] }] })}</div></div>`;
+    const scroller = document.querySelector<HTMLElement>('.scroller')!;
+    const root = document.querySelector<HTMLElement>('.lpb-scene')!;
+    scroller.getBoundingClientRect = () => ({ top: 200 } as DOMRect);
+    let top = 200;
+    root.getBoundingClientRect = () => ({ top, height: 2500 } as DOMRect);
+    root.querySelector<HTMLElement>('.lpb-scene__stage')!.getBoundingClientRect = () => ({ top: 200, height: 1000 } as DOMRect);
+    enhance(document.body);
+    expect(x(layer(root, 0))).toBe('-60');
+    top = 200 - 750; // half the pinned range inside the scroller
+    scroller.dispatchEvent(new Event('scroll'));
+    expect(x(layer(root, 0))).toBe('-10');
+  });
 });
