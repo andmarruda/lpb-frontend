@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { LivePlayer, playLive, type Block, type LiveFrame, type LiveLabels, type PagePayload } from '@andmarruda/lpb-core';
+  import { LivePlayer, playLive, type Block, type LiveFinale, type LiveFrame, type LiveLabels, type LiveMarker, type PagePayload } from '@andmarruda/lpb-core';
   import { untrack, type ComponentProps } from 'svelte';
   import LpbPage from './LpbPage.svelte';
 
@@ -27,16 +27,26 @@
     agent?: string;
     /** Box that follows the node being changed (default true). */
     focus?: boolean;
-    /** Once the session has played: back to the top (default true), or 'overview' to zoom out over the whole page. */
-    finale?: boolean | 'overview';
+    /** Once the session has played: 'auto' (default), 'overview', 'tour', back to the top (true) or nothing (false). */
+    finale?: LiveFinale;
     /** Texts of the player's interface, for translation. Read when the player starts. */
     labels?: LiveLabels;
+    /** How long a changed scene plays, in ms at speed 1 (default 3000). */
+    sceneMs?: number;
+    /** Tour finale speed in pixels per second (default 700). */
+    tourSpeed?: number;
+    /** Longest tour finale in ms (default 60000). */
+    tourMaxMs?: number;
+    /** Recording mode; default: `?record=1` in the page URL. */
+    record?: boolean;
+    /** Each operation's marker as it ends playing, for video editing. */
+    onmarker?: (marker: LiveMarker) => void;
     class?: string;
   }
 
   let {
     url = null, tree = null, narrate, frame = 'responsive', narration = 'right', speed = 1, loop = false, paused = false,
-    pollMs, onend, ontitle, address, agent, focus, finale, labels, class: className = '', ...page
+    pollMs, onend, ontitle, address, agent, focus, finale, labels, sceneMs, tourSpeed, tourMaxMs, record, onmarker, class: className = '', ...page
   }: Props = $props();
 
   let host: HTMLElement | undefined = $state();
@@ -58,6 +68,11 @@
       focus,
       finale,
       labels,
+      sceneMs,
+      tourSpeed,
+      tourMaxMs,
+      record,
+      onMarker: (marker) => onmarker?.(marker),
     }));
     player = live;
     const disconnect = untrack(() => playLive(live, { ...source, narrate }));

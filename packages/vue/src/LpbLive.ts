@@ -1,5 +1,5 @@
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
-import { LivePlayer, playLive, type Block, type LiveFrame, type LiveLabels, type PagePayload } from '@andmarruda/lpb-core';
+import { LivePlayer, playLive, type Block, type LiveFrame, type LiveFinale, type LiveLabels, type PagePayload } from '@andmarruda/lpb-core';
 import { LpbPage } from './LpbPage.js';
 
 /**
@@ -30,12 +30,20 @@ export const LpbLive = defineComponent({
     agent: { type: String, default: undefined },
     /** Box that follows the node being changed. */
     focus: { type: Boolean, default: true },
-    /** Once the session has played: back to the top (true), or 'overview' to zoom out over the whole page. */
-    finale: { type: [Boolean, String] as PropType<boolean | 'overview'>, default: true },
+    /** Once the session has played: 'auto', 'overview', 'tour', back to the top (true) or nothing (false). */
+    finale: { type: [Boolean, String] as PropType<LiveFinale>, default: 'auto' },
     /** Texts of the player's interface, for translation. Read when the player starts. */
     labels: { type: Object as PropType<LiveLabels>, default: undefined },
+    /** How long a changed scene plays, in ms at speed 1 (default 3000). */
+    sceneMs: { type: Number, default: undefined },
+    /** Tour finale speed in pixels per second (default 700). */
+    tourSpeed: { type: Number, default: undefined },
+    /** Longest tour finale in ms (default 60000). */
+    tourMaxMs: { type: Number, default: undefined },
+    /** Recording mode; default: `?record=1` in the page URL. */
+    record: { type: Boolean, default: undefined },
   },
-  emits: ['end', 'title'],
+  emits: ['end', 'title', 'marker'],
   setup(props, { attrs, emit }) {
     const host = ref<HTMLElement | null>(null);
     const payload = shallowRef<PagePayload | null>(null);
@@ -56,6 +64,11 @@ export const LpbLive = defineComponent({
         focus: props.focus,
         finale: props.finale,
         labels: props.labels,
+        sceneMs: props.sceneMs,
+        tourSpeed: props.tourSpeed,
+        tourMaxMs: props.tourMaxMs,
+        record: props.record,
+        onMarker: (marker) => emit('marker', marker),
       });
       if (props.paused) player.pause();
       disconnect = playLive(player, { url: props.url, tree: props.tree, narrate: props.narrate, pollMs: props.pollMs });

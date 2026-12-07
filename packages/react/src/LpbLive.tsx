@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LivePlayer, playLive, type Block, type LiveFrame, type LiveLabels, type PagePayload } from '@andmarruda/lpb-core';
+import { LivePlayer, playLive, type Block, type LiveFinale, type LiveFrame, type LiveLabels, type LiveMarker, type PagePayload } from '@andmarruda/lpb-core';
 import { LpbPage, type LpbPageProps } from './LpbPage.js';
 
 export interface LpbLiveProps extends Omit<LpbPageProps, 'payload' | 'fallback' | 'static'> {
@@ -27,22 +27,32 @@ export interface LpbLiveProps extends Omit<LpbPageProps, 'payload' | 'fallback' 
   agent?: string;
   /** Box that follows the node being changed (default true). */
   focus?: boolean;
-  /** Once the session has played: back to the top (default true), or 'overview' to zoom out over the whole page. */
-  finale?: boolean | 'overview';
+  /** Once the session has played: 'auto' (default), 'overview', 'tour', back to the top (true) or nothing (false). */
+  finale?: LiveFinale;
   /** Texts of the player's interface, for translation. Read once, when the player starts. */
   labels?: LiveLabels;
+  /** How long a changed scene plays, in ms at speed 1 (default 3000). */
+  sceneMs?: number;
+  /** Tour finale speed in pixels per second (default 700). */
+  tourSpeed?: number;
+  /** Longest tour finale in ms (default 60000). */
+  tourMaxMs?: number;
+  /** Recording mode; default: `?record=1` in the page URL. */
+  record?: boolean;
+  /** Each operation's marker as it ends playing, for video editing. */
+  onMarker?: (marker: LiveMarker) => void;
 }
 
 /**
  * A page built in front of the viewer (ADR 16): follows a live session, or
  * replays a finished tree, animating every change on the real page.
  */
-export function LpbLive({ url, tree, narrate, frame = 'responsive', narration = 'right', speed = 1, loop = false, paused = false, pollMs, onEnd, onTitle, address, agent, focus, finale, labels, className, ...page }: LpbLiveProps) {
+export function LpbLive({ url, tree, narrate, frame = 'responsive', narration = 'right', speed = 1, loop = false, paused = false, pollMs, onEnd, onTitle, address, agent, focus, finale, labels, sceneMs, tourSpeed, tourMaxMs, record, onMarker, className, ...page }: LpbLiveProps) {
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<LivePlayer | null>(null);
   const [payload, setPayload] = useState<PagePayload | null>(null);
-  const latest = useRef({ onEnd, onTitle, narrate });
-  latest.current = { onEnd, onTitle, narrate };
+  const latest = useRef({ onEnd, onTitle, narrate, onMarker });
+  latest.current = { onEnd, onTitle, narrate, onMarker };
 
   useEffect(() => {
     const live = new LivePlayer(host.current!, {
@@ -56,6 +66,11 @@ export function LpbLive({ url, tree, narrate, frame = 'responsive', narration = 
       focus,
       finale,
       labels,
+      sceneMs,
+      tourSpeed,
+      tourMaxMs,
+      record,
+      onMarker: (marker) => latest.current.onMarker?.(marker),
     });
     player.current = live;
     const disconnect = playLive(live, { url, tree, narrate: latest.current.narrate, pollMs });

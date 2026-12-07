@@ -11,7 +11,8 @@
  *   the framework renders (see the `<LpbLive>` components).
  */
 import { nodeClass } from './styles.js';
-import { SCENE_SEEK_EVENT } from './scene-behavior.js';
+import { SCENE_RELEASE_EVENT, SCENE_SEEK_EVENT } from './scene-behavior.js';
+import { sceneProgress } from './widgets/scene.js';
 import { SCROLLY_GOTO_EVENT } from './behaviors.js';
 import type { Block, PagePayload, StyleVariant, WidgetInstance } from './types.js';
 
@@ -289,12 +290,41 @@ export interface LivePlayerOptions {
   /** Box that follows the node being changed (default true). */
   focus?: boolean;
   /**
-   * Once an ended session has played: back to the top (true, the default),
-   * or 'overview': zoom out until the whole page fits, then back.
+   * Once an ended session has played:
+   * - 'auto' (default): 'overview' for pages up to 3 screens tall, 'tour' for longer ones;
+   * - 'overview': zoom out until the whole page fits, then back;
+   * - 'tour': scroll through the page at a steady speed, playing scroll-driven scenes, then back to the top;
+   * - true: back to the top; false: stay.
    */
-  finale?: boolean | 'overview';
+  finale?: LiveFinale;
   /** Texts of the player's own interface. */
   labels?: LiveLabels;
+  /** How long a scene plays when a change touches it, in ms at speed 1 (default 3000; never under 1500). */
+  sceneMs?: number;
+  /** Tour finale speed in pixels per second at speed 1 (default 700). */
+  tourSpeed?: number;
+  /** Longest tour finale in ms; the speed rises to fit (default 60000). */
+  tourMaxMs?: number;
+  /**
+   * Recording mode (ADR 20): 16:9 frame unless another is set, no cursor or scrollbars, larger
+   * narration, and markers downloadable with Shift+M. Default: `?record=1` in the page URL.
+   */
+  record?: boolean;
+  /** Called with each marker as its operation ends playing. */
+  onMarker?(marker: LiveMarker): void;
+}
+
+export type LiveFinale = boolean | 'overview' | 'tour' | 'auto';
+
+/** When an operation played, in ms from the first operation played (ADR 20), for video editing. */
+export interface LiveMarker {
+  seq: number;
+  op: LiveOp['op'];
+  id?: string;
+  widget?: string;
+  narration?: string;
+  start: number;
+  end: number;
 }
 
 /** Texts the player shows around the page, for translation. */
@@ -388,11 +418,24 @@ export class LivePlayer {
   private ticker: ReturnType<typeof setInterval> | undefined;
   private focused: HTMLElement | null = null;
   private tracking = 0;
+  private record: boolean;
+  private marks: LiveMarker[] = [];
+  private markStart: number | null = null;
+  private keys: ((event: KeyboardEvent) => void) | null = null;
+  /** Scenes the player holds on their still frame until the finale */
+  private held = new Set<HTMLElement>();
 
   constructor(private host: HTMLElement, private options: LivePlayerOptions) {
     this.speed = clamp(options.speed ?? 1, 0.5, 4);
     this.reduced = options.reducedMotion ?? (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     this.labels = { ...DEFAULT_LABELS, ...options.labels };
+    this.record = options.record ?? (typeof location !== 'undefined' && /[?&]record=1(&|$)/.test(location.search ?? ''));
+    if (this.record && typeof document !== 'undefined') {
+      this.keys = (event) => {
+        if (event.shiftKey && (event.key === 'M' || event.key === 'm')) this.downloadMarkers();
+      };
+      document.addEventListener('keydown', this.keys);
+    }
     if (typeof ResizeObserver !== 'undefined') {
       this.resize = new ResizeObserver(() => this.fit());
       this.resize.observe(host);
@@ -410,6 +453,9 @@ export class LivePlayer {
     this.ended = false;
     this.running = false;
     this.chrome();
+    this.marks = [];
+    this.markStart = null;
+    this.held.clear();
     this.began = Date.now();
     clearInterval(this.ticker);
     this.ticker = setInterval(() => this.tick(), 1000);
@@ -474,6 +520,24 @@ export class LivePlayer {
     this.resize?.disconnect();
     clearInterval(this.ticker);
     cancelAnimationFrame(this.tracking);
+    if (this.keys) document.removeEventListener('keydown', this.keys);
+  }
+
+  /** Every operation played so far, with its start and end in ms from the first one (ADR 20). */
+  markers(): LiveMarker[] {
+    return this.marks.map((marker) => ({ ...marker }));
+  }
+
+  private downloadMarkers(): void {
+    const doc = this.host.ownerDocument;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(this.markers(), null, 2)], { type: 'application/json' }));
+    const link = doc.createElement('a');
+    link.href = url;
+    link.download = 'lpb-live-markers.json';
+    doc.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   private async run(): Promise<void> {
@@ -486,7 +550,16 @@ export class LivePlayer {
         // Catch up with a backlog, up to maxCatchUp times faster
         const catchUp = clamp(1 + this.queue.length / 8, 1, this.options.maxCatchUp ?? 4);
         this.thinking(false);
+        const now = performance.now();
+        this.markStart ??= now;
         await this.step(op, this.speed * catchUp, generation);
+        if (generation !== this.generation) break;
+        const marker: LiveMarker = {
+          seq: op.seq, op: op.op, id: op.id, widget: typeof op.node?.widget === 'string' ? op.node.widget : undefined,
+          narration: op.narration, start: Math.round(now - this.markStart), end: Math.round(performance.now() - this.markStart),
+        };
+        this.marks.push(marker);
+        this.options.onMarker?.(marker);
       }
     } finally {
       if (generation === this.generation) this.running = false;
@@ -518,14 +591,78 @@ export class LivePlayer {
     this.host.querySelector('.lpb-live')?.classList.add('lpb-live-finished');
     const badge = this.host.querySelector<HTMLElement>('.lpb-live-badge');
     if (badge) badge.textContent = this.labels.badgeDone;
-    const finale = this.options.finale ?? true;
+    // Scenes held at their still frame while building follow the scroll again
+    const held = new Set([...this.held, ...this.host.querySelectorAll<HTMLElement>('.lpb-live-viewport [data-lpb-held]')]);
+    this.held.clear();
+    held.forEach((scene) => { if (scene.isConnected) scene.dispatchEvent(new CustomEvent(SCENE_RELEASE_EVENT)); });
+    const finale = this.options.finale ?? 'auto';
     if (!finale) return;
     const generation = this.generation;
     setTimeout(() => {
       if (generation !== this.generation || this.destroyed) return;
-      this.toTop(this.reduced ? 'auto' : 'smooth');
-      if (finale === 'overview' && !this.reduced) void this.overview(generation);
+      if (this.reduced || finale === true) return this.toTop(this.reduced ? 'auto' : 'smooth');
+      const kind = finale === 'auto' ? (this.long() ? 'tour' : 'overview') : finale;
+      if (kind === 'tour') return void this.tour(generation);
+      this.toTop('smooth');
+      void this.overview(generation);
     }, this.reduced ? 0 : 900);
+  }
+
+  /** Whether the page is more than three screens tall. */
+  private long(): boolean {
+    const viewport = this.host.querySelector<HTMLElement>('.lpb-live-viewport');
+    if (!viewport) return false;
+    const scroller = this.scroller();
+    const visible = scroller ? scroller.clientHeight : window.innerHeight;
+    return (scroller ? scroller.scrollHeight : viewport.scrollHeight) > visible * 3;
+  }
+
+  /**
+   * Scroll through the page at a steady speed (ADR 20), slower inside
+   * scroll-driven scenes so each plays for at least 2.5 s, then back to the top.
+   */
+  private async tour(generation: number): Promise<void> {
+    const scroller = this.scroller();
+    const viewport = this.host.querySelector<HTMLElement>('.lpb-live-viewport');
+    if (!viewport) return;
+    const get = () => (scroller ? scroller.scrollTop : window.scrollY);
+    const set = (top: number) => (scroller ? scroller.scrollTo({ top }) : window.scrollTo({ top }));
+    const visible = scroller ? scroller.clientHeight : window.innerHeight;
+    const total = (scroller ? scroller.scrollHeight : document.documentElement.scrollHeight) - visible;
+    if (total <= 0) return;
+    // Positions in the scroller's own (unscaled) pixels
+    const originTop = (scroller ?? document.documentElement).getBoundingClientRect().top;
+    const offset = (element: Element) => (element.getBoundingClientRect().top - originTop) / this.scale + (scroller ? scroller.scrollTop : 0);
+    const scenes = Array.from(viewport.querySelectorAll<HTMLElement>('.lpb-scene[data-lpb-mode="scroll"]')).map((scene) => {
+      const start = offset(scene);
+      const stage = scene.querySelector<HTMLElement>('.lpb-scene__stage');
+      const range = (scene.getBoundingClientRect().height - (stage?.getBoundingClientRect().height ?? 0)) / this.scale;
+      return { start, end: start + Math.max(0, range) };
+    });
+    const speed = Math.max(((this.options.tourSpeed ?? 700) * this.speed) / 1000, total / (this.options.tourMaxMs ?? 60000));
+
+    set(0);
+    await wait(600);
+    let position = 0;
+    let last = performance.now();
+    await new Promise<void>((resolve) => {
+      const step = (now: number) => {
+        if (generation !== this.generation || this.destroyed) return resolve();
+        const dt = Math.min(64, now - last);
+        last = now;
+        const inside = scenes.find((scene) => position >= scene.start && position < scene.end);
+        const rate = inside ? Math.min(speed, (inside.end - inside.start) / 2500) : speed;
+        position = Math.min(total, position + rate * dt);
+        set(position);
+        if (position >= total || Math.abs(get() - position) > visible) return resolve();
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    if (generation !== this.generation || this.destroyed) return;
+    await wait(1000);
+    if (generation !== this.generation || this.destroyed) return;
+    this.toTop('smooth');
   }
 
   private scroller(): HTMLElement | null {
@@ -618,9 +755,11 @@ export class LivePlayer {
         { duration: pace(base), easing: 'cubic-bezier(.2,.8,.2,1)' },
       );
     }
-    this.preview(element, pace);
+    // A node changed again later in the queue previews once, after its last change
+    const again = this.queue.some((next) => next.id === op.id && next.op !== 'narrate');
+    const preview = again ? Promise.resolve() : this.preview(element, pace, generation);
 
-    await wait(Math.max(pace(base), typing));
+    await Promise.all([wait(Math.max(pace(base), typing)), preview]);
     element.classList.remove('lpb-live-enter', 'lpb-live-enter-block', 'lpb-live-enter-media', 'lpb-live-flash');
   }
 
@@ -655,6 +794,14 @@ export class LivePlayer {
   private chrome(): void {
     const stage = this.host.querySelector<HTMLElement>('.lpb-live');
     if (!stage) return;
+    if (this.record) {
+      // Recording (ADR 20): a 16:9 frame unless the component asked for another
+      stage.classList.add('lpb-live-record');
+      if (!stage.dataset.frame || stage.dataset.frame === 'responsive') {
+        stage.dataset.frame = '16:9';
+        this.fit();
+      }
+    }
     const doc = stage.ownerDocument;
     const make = (tag: string, className: string, text?: string) => {
       const element = doc.createElement(tag);
@@ -816,24 +963,49 @@ export class LivePlayer {
     return duration;
   }
 
-  /** Scenes play through, scrollytelling walks its steps. */
-  private preview(element: HTMLElement, pace: (ms: number) => number): void {
-    const duration = pace(1600);
-    const scene = element.querySelector<HTMLElement>('[data-lpb="scene"]');
-    if (scene && duration > 0) {
-      const began = performance.now();
-      const tick = () => {
-        const progress = Math.min(1, (performance.now() - began) / duration);
-        scene.dispatchEvent(new CustomEvent(SCENE_SEEK_EVENT, { detail: { progress } }));
-        if (progress < 1 && scene.isConnected) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }
+  /**
+   * Scenes play through and stay on their still frame (ADR 20); scrollytelling walks its steps.
+   *
+   * @returns When the preview is over
+   */
+  private async preview(element: HTMLElement, pace: (ms: number) => number, generation: number): Promise<void> {
     const scrolly = element.querySelector<HTMLElement>('[data-lpb="scrolly"]');
     const steps = scrolly?.querySelectorAll('.lpb-scrolly__step').length ?? 0;
-    for (let step = 1; scrolly && step < steps && duration > 0; step++) {
-      setTimeout(() => scrolly.dispatchEvent(new CustomEvent(SCROLLY_GOTO_EVENT, { detail: { step } })), (duration / steps) * step);
+    const walk = pace(1600);
+    for (let step = 1; scrolly && step < steps && walk > 0; step++) {
+      setTimeout(() => scrolly.dispatchEvent(new CustomEvent(SCROLLY_GOTO_EVENT, { detail: { step } })), (walk / steps) * step);
     }
+
+    const scene = element.querySelector<HTMLElement>('[data-lpb="scene"]');
+    if (!scene) return;
+    const still = sceneProgress(scene.dataset.staticAt, 1);
+    const seek = (progress: number) => scene.dispatchEvent(new CustomEvent(SCENE_SEEK_EVENT, { detail: { progress, hold: true } }));
+    this.held.add(scene);
+    if (this.reduced) {
+      seek(still);
+      return;
+    }
+
+    // The whole stage in view, with its pictures decoded, before it moves
+    scene.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    const images = Array.from(scene.querySelectorAll<HTMLImageElement>('.lpb-scene__layer img')).filter((img) => img.getAttribute('loading') !== 'lazy');
+    await Promise.race([Promise.all(images.map((img) => img.decode?.().catch(() => undefined))), wait(1500)]);
+    if (generation !== this.generation || !scene.isConnected) return;
+
+    const tween = (from: number, to: number, duration: number) => new Promise<void>((resolve) => {
+      const began = performance.now();
+      const tick = () => {
+        if (generation !== this.generation || !scene.isConnected) return resolve();
+        const t = Math.min(1, (performance.now() - began) / duration);
+        seek(from + (to - from) * t);
+        if (t < 1) requestAnimationFrame(tick);
+        else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+    await tween(0, 1, Math.max(1500, pace(this.options.sceneMs ?? 3000)));
+    await wait(600);
+    if (still < 1) await tween(1, still, 500);
   }
 
   private say(text: string): void {

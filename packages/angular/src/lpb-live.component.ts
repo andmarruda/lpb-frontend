@@ -3,7 +3,7 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, Input, PLATFORM_ID, ViewChild, ViewEncapsulation, inject, output, signal,
   type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges, type Type,
 } from '@angular/core';
-import { DEFAULT_BREAKPOINTS, LivePlayer, playLive, type Block, type Breakpoints, type LiveFrame, type LiveLabels, type Media, type PagePayload, type WidgetRenderer } from '@andmarruda/lpb-core';
+import { DEFAULT_BREAKPOINTS, LivePlayer, playLive, type Block, type Breakpoints, type LiveFrame, type LiveFinale, type LiveLabels, type LiveMarker, type Media, type PagePayload, type WidgetRenderer } from '@andmarruda/lpb-core';
 import { LpbPageComponent } from './lpb-page.component';
 
 /**
@@ -50,10 +50,18 @@ export class LpbLiveComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() agent?: string;
   /** Box that follows the node being changed. */
   @Input() focus = true;
-  /** Once the session has played: back to the top (true), or 'overview' to zoom out over the whole page. */
-  @Input() finale: boolean | 'overview' = true;
+  /** Once the session has played: 'auto', 'overview', 'tour', back to the top (true) or nothing (false). */
+  @Input() finale: LiveFinale = 'auto';
   /** Texts of the player's interface, for translation. Read when the player starts. */
   @Input() labels?: LiveLabels;
+  /** How long a changed scene plays, in ms at speed 1 (default 3000). */
+  @Input() sceneMs?: number;
+  /** Tour finale speed in pixels per second (default 700). */
+  @Input() tourSpeed?: number;
+  /** Longest tour finale in ms (default 60000). */
+  @Input() tourMaxMs?: number;
+  /** Recording mode; default: `?record=1` in the page URL. */
+  @Input() record?: boolean;
   @Input() components: Record<string, Type<unknown>> = {};
   @Input() renderers?: Record<string, WidgetRenderer>;
   @Input() resolveMedia?: (id: string | number) => Media | null;
@@ -62,6 +70,8 @@ export class LpbLiveComponent implements OnChanges, AfterViewInit, OnDestroy {
 
   readonly end = output<void>();
   readonly pageTitle = output<string>();
+  /** Each operation's marker as it ends playing, for video editing. */
+  readonly marker = output<LiveMarker>();
 
   @ViewChild('host', { static: true }) private host!: ElementRef<HTMLElement>;
   protected readonly payload = signal<PagePayload | null>(null);
@@ -102,6 +112,11 @@ export class LpbLiveComponent implements OnChanges, AfterViewInit, OnDestroy {
       focus: this.focus,
       finale: this.finale,
       labels: this.labels,
+      sceneMs: this.sceneMs,
+      tourSpeed: this.tourSpeed,
+      tourMaxMs: this.tourMaxMs,
+      record: this.record,
+      onMarker: (marker) => this.marker.emit(marker),
     });
     if (this.paused) player.pause();
     this.player = player;

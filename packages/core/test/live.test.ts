@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LivePlayer, applyLiveOp, connectLive, renderPage, renderToString, timelineFromTree, type LiveOp, type LivePlayerOptions, type PagePayload } from '../src/index.js';
+import { LivePlayer, SCENE_RELEASE_EVENT, SCENE_SEEK_EVENT, applyLiveOp, connectLive, renderPage, renderToString, timelineFromTree, type LiveMarker, type LiveOp, type LivePlayerOptions, type PagePayload } from '../src/index.js';
 import { instance, payload } from './helpers.js';
 
 /** Operations computed by the server's TreeDiff (lpb tests/Unit/Live), with the trees around them */
@@ -205,5 +205,54 @@ describe('LivePlayer', () => {
     expect(host.querySelector('.lpb-live-focus')).toBeNull();
     expect(host.querySelectorAll('.lpb-live-head')).toHaveLength(1);
     expect(host.querySelector('.lpb-live-log')!.children).toHaveLength(0);
+  });
+
+  const sceneWidget = (id: string, staticAt = 0.8) => ({
+    ...instance('scene', {
+      static_at: staticAt,
+      layers: [{ media: { id: 1, url: 'https://cdn.example/1.png', mime_type: 'image/png', meta: {} }, keyframes: [{ at: 0, x: 0 }, { at: 1, x: 50 }] }],
+    }),
+    id,
+  });
+
+  it('records a marker per operation played (ADR 20)', async () => {
+    const markers: LiveMarker[] = [];
+    const { onEnd, player } = mount({ onMarker: (marker) => markers.push(marker) });
+    const { start, ops } = timelineFromTree(payload([block('A', [heading('Hello')])]));
+    ops[0].narration = 'Adding the hero';
+    player.start(start);
+    player.push(ops);
+    player.end();
+    await vi.waitFor(() => expect(onEnd).toHaveBeenCalled());
+    expect(player.markers()).toEqual(markers);
+    expect(markers.map((m) => [m.seq, m.op, m.widget ?? null])).toEqual(ops.map((op) => [op.seq, op.op, (op.node?.widget as string) ?? null]));
+    expect(markers[0]).toMatchObject({ narration: 'Adding the hero', start: 0 });
+    for (const marker of markers) expect(marker.end).toBeGreaterThanOrEqual(marker.start);
+  });
+
+  it('holds a changed scene on its still frame, once per burst, and releases it at the end (ADR 20)', async () => {
+    const { viewport, onEnd, player } = mount();
+    const seeks: Array<{ progress: number; hold?: boolean }> = [];
+    const released = vi.fn();
+    viewport.addEventListener(SCENE_SEEK_EVENT, (event) => seeks.push((event as CustomEvent).detail), true);
+    viewport.addEventListener(SCENE_RELEASE_EVENT, released, true);
+    player.start(payload([block('A', [sceneWidget('01JBSCENE0000000000000000001')])]));
+    const update = (seq: number): LiveOp => ({ seq, op: 'update', kind: 'widget', id: '01JBSCENE0000000000000000001', node: sceneWidget('01JBSCENE0000000000000000001') as any });
+    player.push([update(1), update(2)]);
+    player.end();
+    await vi.waitFor(() => expect(onEnd).toHaveBeenCalled());
+    expect(seeks).toEqual([{ progress: 0.8, hold: true }]);
+    await vi.waitFor(() => expect(released).toHaveBeenCalled());
+  });
+
+  it('records from the option: a 16:9 frame and the recording class', () => {
+    document.body.innerHTML = '<div class="lpb-live-fit"><div class="lpb-live" data-frame="responsive"><div class="lpb-live-viewport"></div></div></div>';
+    const host = document.querySelector<HTMLElement>('.lpb-live-fit')!;
+    const player = new LivePlayer(host, { onTree: () => {}, reducedMotion: true, record: true });
+    player.start(payload([]));
+    const stage = host.querySelector<HTMLElement>('.lpb-live')!;
+    expect(stage.classList.contains('lpb-live-record')).toBe(true);
+    expect(stage.dataset.frame).toBe('16:9');
+    player.destroy();
   });
 });
