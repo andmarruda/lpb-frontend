@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { LivePlayer, playLive, type Block, type LiveFrame, type PagePayload } from '@andmarruda/lpb-core';
+  import { LivePlayer, playLive, type Block, type LiveFrame, type LiveLabels, type PagePayload } from '@andmarruda/lpb-core';
   import { untrack, type ComponentProps } from 'svelte';
   import LpbPage from './LpbPage.svelte';
 
@@ -21,12 +21,22 @@
     pollMs?: number;
     onend?: () => void;
     ontitle?: (title: string) => void;
+    /** Address shown in a browser bar above the page; no bar when empty. */
+    address?: string;
+    /** Who builds the page, shown on the focus box (default "AI"). */
+    agent?: string;
+    /** Box that follows the node being changed (default true). */
+    focus?: boolean;
+    /** Once the session has played: back to the top (default true), or 'overview' to zoom out over the whole page. */
+    finale?: boolean | 'overview';
+    /** Texts of the player's interface, for translation. Read when the player starts. */
+    labels?: LiveLabels;
     class?: string;
   }
 
   let {
     url = null, tree = null, narrate, frame = 'responsive', narration = 'right', speed = 1, loop = false, paused = false,
-    pollMs, onend, ontitle, class: className = '', ...page
+    pollMs, onend, ontitle, address, agent, focus, finale, labels, class: className = '', ...page
   }: Props = $props();
 
   let host: HTMLElement | undefined = $state();
@@ -43,6 +53,11 @@
       onTitle: (title) => ontitle?.(title),
       speed,
       loop,
+      address,
+      agent,
+      focus,
+      finale,
+      labels,
     }));
     player = live;
     const disconnect = untrack(() => playLive(live, { ...source, narrate }));

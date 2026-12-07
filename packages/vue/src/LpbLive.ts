@@ -1,5 +1,5 @@
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, shallowRef, watch, type PropType } from 'vue';
-import { LivePlayer, playLive, type Block, type LiveFrame, type PagePayload } from '@andmarruda/lpb-core';
+import { LivePlayer, playLive, type Block, type LiveFrame, type LiveLabels, type PagePayload } from '@andmarruda/lpb-core';
 import { LpbPage } from './LpbPage.js';
 
 /**
@@ -24,6 +24,16 @@ export const LpbLive = defineComponent({
     loop: { type: Boolean, default: false },
     paused: { type: Boolean, default: false },
     pollMs: { type: Number, default: undefined },
+    /** Address shown in a browser bar above the page; no bar when empty. */
+    address: { type: String, default: undefined },
+    /** Who builds the page, shown on the focus box (default "AI"). */
+    agent: { type: String, default: undefined },
+    /** Box that follows the node being changed. */
+    focus: { type: Boolean, default: true },
+    /** Once the session has played: back to the top (true), or 'overview' to zoom out over the whole page. */
+    finale: { type: [Boolean, String] as PropType<boolean | 'overview'>, default: true },
+    /** Texts of the player's interface, for translation. Read when the player starts. */
+    labels: { type: Object as PropType<LiveLabels>, default: undefined },
   },
   emits: ['end', 'title'],
   setup(props, { attrs, emit }) {
@@ -41,6 +51,11 @@ export const LpbLive = defineComponent({
         onTitle: (title) => emit('title', title),
         speed: props.speed,
         loop: props.loop,
+        address: props.address,
+        agent: props.agent,
+        focus: props.focus,
+        finale: props.finale,
+        labels: props.labels,
       });
       if (props.paused) player.pause();
       disconnect = playLive(player, { url: props.url, tree: props.tree, narrate: props.narrate, pollMs: props.pollMs });

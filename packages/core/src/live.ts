@@ -282,7 +282,66 @@ export interface LivePlayerOptions {
   stepMs?: number;
   /** Highest speed-up while catching up with a backlog (default 4). */
   maxCatchUp?: number;
+  /** Address shown in a browser bar above the page; no bar when empty. */
+  address?: string;
+  /** Who builds the page, shown on the focus box (default "AI"). */
+  agent?: string;
+  /** Box that follows the node being changed (default true). */
+  focus?: boolean;
+  /**
+   * Once an ended session has played: back to the top (true, the default),
+   * or 'overview': zoom out until the whole page fits, then back.
+   */
+  finale?: boolean | 'overview';
+  /** Texts of the player's own interface. */
+  labels?: LiveLabels;
 }
+
+/** Texts the player shows around the page, for translation. */
+export interface LiveLabels {
+  /** Heading of the narration panel (default "Building live"). */
+  title?: string;
+  /** Badge next to the heading while the session runs (default "LIVE"). */
+  badge?: string;
+  /** The badge once the session ended (default "DONE"). */
+  badgeDone?: string;
+  /** Shown on an empty page while waiting for the first block (default "Waiting for the first block"). */
+  empty?: string;
+  /** Last entry of the narration once the session ended (default "Done"). */
+  done?: string;
+  /** Name of a node on the focus box (default: the widget name, or "section"). */
+  node?: (op: LiveOp) => string;
+  /** Count shown under the narration (default "2 sections · 7 widgets"). */
+  stats?: (sections: number, widgets: number) => string;
+}
+
+const DEFAULT_LABELS: Required<LiveLabels> = {
+  title: 'Building live',
+  badge: 'LIVE',
+  badgeDone: 'DONE',
+  empty: 'Waiting for the first block',
+  done: 'Done',
+  node: (op) => (op.kind === 'widget' ? String(op.node?.widget ?? 'widget') : 'section'),
+  stats: (sections, widgets) => `${sections} ${sections === 1 ? 'section' : 'sections'} · ${widgets} ${widgets === 1 ? 'widget' : 'widgets'}`,
+};
+
+/** Widgets that enter as media (scaled) instead of sliding. */
+const MEDIA_WIDGETS = new Set(['image', 'gallery', 'image-carousel', 'media-carousel', 'slides', 'video', 'map', 'scene', 'hotspot']);
+
+function countNodes(blocks: Block[]): [number, number] {
+  let widgets = 0;
+  const walk = (list: Block[]) => list.forEach((block) => {
+    widgets += block.widgets?.length ?? 0;
+    walk(block.children ?? []);
+  });
+  walk(blocks);
+  return [blocks.length, widgets];
+}
+
+const clock = (ms: number) => {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+};
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const frames = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -305,6 +364,10 @@ function textNodes(root: Node): Text[] {
  *       <div class="lpb-live" data-frame="16:9">        scaled to fit when framed
  *         <div class="lpb-live-viewport">page</div>     scrolls
  *         <aside class="lpb-live-narration">…</aside>   optional
+ *
+ * The player adds its own interface around the page, so every framework
+ * gets it: the browser bar (`address`), the box that follows the node being
+ * changed, the narration log with its clock and counts, and the empty state.
  */
 export class LivePlayer {
   private payload: PagePayload | null = null;
@@ -317,12 +380,19 @@ export class LivePlayer {
   private destroyed = false;
   private generation = 0;
   private speed: number;
+  private scale = 1;
   private resize: ResizeObserver | null = null;
   private reduced: boolean;
+  private labels: Required<LiveLabels>;
+  private began = 0;
+  private ticker: ReturnType<typeof setInterval> | undefined;
+  private focused: HTMLElement | null = null;
+  private tracking = 0;
 
   constructor(private host: HTMLElement, private options: LivePlayerOptions) {
     this.speed = clamp(options.speed ?? 1, 0.5, 4);
     this.reduced = options.reducedMotion ?? (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.labels = { ...DEFAULT_LABELS, ...options.labels };
     if (typeof ResizeObserver !== 'undefined') {
       this.resize = new ResizeObserver(() => this.fit());
       this.resize.observe(host);
@@ -339,9 +409,18 @@ export class LivePlayer {
     this.queue = [];
     this.ended = false;
     this.running = false;
+    this.chrome();
+    this.began = Date.now();
+    clearInterval(this.ticker);
+    this.ticker = setInterval(() => this.tick(), 1000);
+    this.tick();
+    this.log()?.replaceChildren();
+    this.host.querySelector('.lpb-live')?.classList.remove('lpb-live-finished');
+    const badge = this.host.querySelector<HTMLElement>('.lpb-live-badge');
+    if (badge) badge.textContent = this.labels.badge;
     this.busy(true);
     this.thinking(true);
-    this.options.onTree(this.payload);
+    this.render();
   }
 
   push(ops: LiveOp[]): void {
@@ -379,19 +458,22 @@ export class LivePlayer {
     const size = LIVE_FRAMES[(stage?.dataset.frame ?? 'responsive') as keyof typeof LIVE_FRAMES];
     if (!stage) return;
     if (!size) {
+      this.scale = 1;
       stage.style.transform = '';
       this.host.style.height = '';
       return;
     }
-    const scale = Math.min(1, (this.host.clientWidth || size[0]) / size[0]);
-    stage.style.transform = `scale(${scale})`;
-    this.host.style.height = `${size[1] * scale}px`;
+    this.scale = Math.min(1, (this.host.clientWidth || size[0]) / size[0]);
+    stage.style.transform = `scale(${this.scale})`;
+    this.host.style.height = `${size[1] * this.scale}px`;
   }
 
   destroy(): void {
     this.destroyed = true;
     this.generation++;
     this.resize?.disconnect();
+    clearInterval(this.ticker);
+    cancelAnimationFrame(this.tracking);
   }
 
   private async run(): Promise<void> {
@@ -414,8 +496,7 @@ export class LivePlayer {
       this.thinking(true);
       return;
     }
-    this.busy(false);
-    this.thinking(false);
+    this.finish();
     this.options.onEnd?.();
     if (this.options.loop && this.initial) {
       await wait(2500);
@@ -425,6 +506,66 @@ export class LivePlayer {
       this.ended = true;
       this.push(ops);
     }
+  }
+
+  private finish(): void {
+    this.busy(false);
+    this.thinking(false);
+    clearInterval(this.ticker);
+    this.tick();
+    this.focus(null);
+    this.entry(this.labels.done, 'lpb-live-log-done');
+    this.host.querySelector('.lpb-live')?.classList.add('lpb-live-finished');
+    const badge = this.host.querySelector<HTMLElement>('.lpb-live-badge');
+    if (badge) badge.textContent = this.labels.badgeDone;
+    const finale = this.options.finale ?? true;
+    if (!finale) return;
+    const generation = this.generation;
+    setTimeout(() => {
+      if (generation !== this.generation || this.destroyed) return;
+      this.toTop(this.reduced ? 'auto' : 'smooth');
+      if (finale === 'overview' && !this.reduced) void this.overview(generation);
+    }, this.reduced ? 0 : 900);
+  }
+
+  private scroller(): HTMLElement | null {
+    const viewport = this.host.querySelector<HTMLElement>('.lpb-live-viewport');
+    return viewport && getComputedStyle(viewport).overflowY !== 'visible' ? viewport : null;
+  }
+
+  private toTop(behavior: ScrollBehavior): void {
+    const scroller = this.scroller();
+    if (scroller) scroller.scrollTo?.({ top: 0, behavior });
+    else this.host.scrollIntoView?.({ block: 'start', behavior });
+  }
+
+  /** Zoom out until the whole page fits the visible area, hold, and zoom back in. */
+  private async overview(generation: number): Promise<void> {
+    const stage = this.host.querySelector<HTMLElement>('.lpb-live');
+    const viewport = this.host.querySelector<HTMLElement>('.lpb-live-viewport');
+    if (!stage || !viewport) return;
+    await wait(900);
+    if (generation !== this.generation) return;
+    const scroller = this.scroller();
+    const bar = this.host.querySelector<HTMLElement>('.lpb-live-bar')?.offsetHeight ?? 0;
+    const visible = scroller ? scroller.clientHeight : window.innerHeight - bar;
+    const height = viewport.scrollHeight;
+    if (height <= visible * 1.1) return;
+    const scale = Math.max(0.1, (visible - 64) / height);
+    scroller?.scrollTo({ top: 0 });
+    stage.classList.add('lpb-live-overview');
+    viewport.style.height = `${height}px`;
+    const out = [{ transform: 'none' }, { transform: `translateY(32px) scale(${scale})` }];
+    const zoom = viewport.animate(out, { duration: 1500, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'forwards' });
+    await zoom.finished.catch(() => undefined);
+    await wait(3800);
+    if (generation !== this.generation) return;
+    const back = viewport.animate([...out].reverse(), { duration: 1300, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'forwards' });
+    await back.finished.catch(() => undefined);
+    zoom.cancel();
+    back.cancel();
+    viewport.style.height = '';
+    stage.classList.remove('lpb-live-overview');
   }
 
   private async step(op: LiveOp, speed: number, generation: number): Promise<void> {
@@ -439,45 +580,68 @@ export class LivePlayer {
 
     if (op.op === 'remove' && before && !this.reduced) {
       this.reveal(before);
+      this.focus(before, op);
       before.classList.add('lpb-live-leave');
       await wait(pace(base));
     }
 
     this.payload = applyLiveOp(this.payload!, op);
     if (op.op === 'page') this.options.onTitle?.(op.title ?? '');
-    this.options.onTree(this.payload);
+    this.render();
     await frames();
     if (generation !== this.generation) return;
 
     const element = op.id && op.op !== 'remove' ? this.element(op.id) : null;
-    if (!element) return wait(pace(base / 2));
+    if (!element) {
+      if (op.op === 'remove') this.focus(null);
+      return wait(pace(base / 2));
+    }
     this.reveal(element);
+    this.focus(element, op);
 
     let typing = 0;
     if (op.op === 'insert') {
-      element.classList.add('lpb-live-enter');
+      element.classList.add(this.entrance(op));
       if (op.kind === 'widget') typing = this.type(element, 0, pace);
     } else if (op.op === 'update') {
       element.classList.add('lpb-live-flash');
       const text = element.textContent ?? '';
       let common = 0;
       while (common < oldText.length && common < text.length && oldText[common] === text[common]) common++;
-      if (op.kind === 'widget' && text !== oldText) typing = this.type(element, common, pace);
+      let tail = 0;
+      while (tail < oldText.length - common && tail < text.length - common && oldText[oldText.length - 1 - tail] === text[text.length - 1 - tail]) tail++;
+      if (op.kind === 'widget' && text !== oldText) typing = this.type(element, common, pace, tail);
     } else if (op.op === 'move' && oldRect && !this.reduced) {
       const rect = element.getBoundingClientRect();
       element.animate(
-        [{ transform: `translate(${oldRect.left - rect.left}px, ${oldRect.top - rect.top}px)` }, { transform: 'none' }],
+        [{ transform: `translate(${(oldRect.left - rect.left) / this.scale}px, ${(oldRect.top - rect.top) / this.scale}px)` }, { transform: 'none' }],
         { duration: pace(base), easing: 'cubic-bezier(.2,.8,.2,1)' },
       );
     }
     this.preview(element, pace);
 
     await wait(Math.max(pace(base), typing));
-    element.classList.remove('lpb-live-enter', 'lpb-live-flash');
+    element.classList.remove('lpb-live-enter', 'lpb-live-enter-block', 'lpb-live-enter-media', 'lpb-live-flash');
+  }
+
+  /** Root sections are revealed like a curtain, media scale in, the rest slides in. */
+  private entrance(op: LiveOp): string {
+    if (op.kind === 'block') return op.parent == null ? 'lpb-live-enter-block' : 'lpb-live-enter';
+    return MEDIA_WIDGETS.has(String(op.node?.widget ?? '')) ? 'lpb-live-enter-media' : 'lpb-live-enter';
+  }
+
+  private render(): void {
+    const blocks = this.payload?.blocks ?? [];
+    const viewport = this.host.querySelector<HTMLElement>('.lpb-live-viewport');
+    if (blocks.length === 0) viewport?.setAttribute('data-empty', this.labels.empty);
+    else viewport?.removeAttribute('data-empty');
+    const stats = this.host.querySelector<HTMLElement>('.lpb-live-stats');
+    if (stats) stats.textContent = this.labels.stats(...countNodes(blocks));
+    this.options.onTree(this.payload!);
   }
 
   private element(id: string): HTMLElement | null {
-    return this.host.querySelector<HTMLElement>(`.${nodeClass(id)}`);
+    return this.host.querySelector<HTMLElement>(`.lpb-live-viewport .${nodeClass(id)}`);
   }
 
   private reveal(element: HTMLElement): void {
@@ -485,34 +649,166 @@ export class LivePlayer {
   }
 
   /**
-   * Type the element's text from a character on, with a caret.
+   * The player's own interface, added once to the component's markup:
+   * browser bar, focus layer and the narration log.
+   */
+  private chrome(): void {
+    const stage = this.host.querySelector<HTMLElement>('.lpb-live');
+    if (!stage) return;
+    const doc = stage.ownerDocument;
+    const make = (tag: string, className: string, text?: string) => {
+      const element = doc.createElement(tag);
+      element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    };
+
+    if (this.options.address && !stage.querySelector('.lpb-live-bar')) {
+      const bar = make('div', 'lpb-live-bar');
+      bar.setAttribute('aria-hidden', 'true');
+      bar.append(make('span', 'lpb-live-bar-dots'), make('span', 'lpb-live-bar-address', this.options.address));
+      stage.prepend(bar);
+      stage.setAttribute('data-bar', '');
+    }
+
+    if ((this.options.focus ?? true) && !stage.querySelector('.lpb-live-layer')) {
+      const layer = make('div', 'lpb-live-layer');
+      layer.setAttribute('aria-hidden', 'true');
+      const box = make('div', 'lpb-live-focus');
+      const tag = make('span', 'lpb-live-focus-tag');
+      tag.append(make('b', 'lpb-live-focus-agent', this.options.agent ?? 'AI'), make('span', 'lpb-live-focus-node'));
+      box.append(tag);
+      layer.append(box);
+      stage.append(layer);
+    }
+
+    const panel = stage.querySelector<HTMLElement>('.lpb-live-narration');
+    if (panel && !panel.querySelector('.lpb-live-log')) {
+      const head = make('header', 'lpb-live-head');
+      head.setAttribute('aria-hidden', 'true');
+      const row = make('div', 'lpb-live-head-row');
+      row.append(make('span', 'lpb-live-badge', this.labels.badge), make('time', 'lpb-live-clock', '00:00'));
+      head.append(row, make('span', 'lpb-live-title', this.labels.title));
+      const log = make('ol', 'lpb-live-log');
+      log.setAttribute('aria-hidden', 'true');
+      const thinking = make('div', 'lpb-live-dots');
+      thinking.setAttribute('aria-hidden', 'true');
+      thinking.append(make('i', ''), make('i', ''), make('i', ''));
+      const stats = make('footer', 'lpb-live-stats');
+      stats.setAttribute('aria-hidden', 'true');
+      // The plain line stays for screen readers (the panel is aria-live)
+      panel.classList.add('lpb-live-panel');
+      panel.prepend(head);
+      panel.append(log, thinking, stats);
+    }
+  }
+
+  private log(): HTMLElement | null {
+    return this.host.querySelector<HTMLElement>('.lpb-live-log');
+  }
+
+  private entry(text: string, className = ''): void {
+    const log = this.log();
+    if (!log) return;
+    log.querySelector('.is-current')?.classList.remove('is-current');
+    const item = log.ownerDocument.createElement('li');
+    item.className = `is-current ${className}`.trim();
+    const time = log.ownerDocument.createElement('time');
+    time.textContent = clock(Date.now() - this.began);
+    const body = log.ownerDocument.createElement('p');
+    body.textContent = text;
+    item.append(time, body);
+    log.append(item);
+    log.scrollTo?.({ top: log.scrollHeight, behavior: this.reduced ? 'auto' : 'smooth' });
+  }
+
+  private tick(): void {
+    const target = this.host.querySelector<HTMLElement>('.lpb-live-clock');
+    if (target) target.textContent = clock(Date.now() - this.began);
+  }
+
+  /** Move the focus box to a node (null hides it); it follows the node while it grows. */
+  private focus(element: HTMLElement | null, op?: LiveOp): void {
+    const box = this.host.querySelector<HTMLElement>('.lpb-live-focus');
+    if (!box) return;
+    this.focused = element;
+    cancelAnimationFrame(this.tracking);
+    if (!element || !op) {
+      box.classList.remove('is-visible');
+      return;
+    }
+    const name = box.querySelector<HTMLElement>('.lpb-live-focus-node');
+    if (name) name.textContent = this.labels.node(op);
+    box.dataset.kind = op.kind ?? '';
+    box.dataset.op = op.op;
+    box.classList.add('is-visible');
+    const follow = () => {
+      if (this.focused !== element || !element.isConnected) return;
+      const stage = this.host.querySelector<HTMLElement>('.lpb-live');
+      const viewport = this.host.querySelector<HTMLElement>('.lpb-live-viewport');
+      if (!stage || !viewport) return;
+      const origin = stage.getBoundingClientRect();
+      const rect = element.getBoundingClientRect();
+      const clip = viewport.getBoundingClientRect();
+      const pad = 6;
+      const top = (rect.top - origin.top) / this.scale - pad;
+      const left = (rect.left - origin.left) / this.scale - pad;
+      box.style.transform = `translate(${left}px, ${top}px)`;
+      box.style.width = `${rect.width / this.scale + pad * 2}px`;
+      box.style.height = `${rect.height / this.scale + pad * 2}px`;
+      // Keep the tag inside the visible part of the page
+      box.classList.toggle('is-below', rect.top - clip.top < 40 * this.scale);
+      this.tracking = requestAnimationFrame(follow);
+    };
+    follow();
+  }
+
+  /**
+   * Type the element's text from a character on, with a caret. The last
+   * `keep` characters (unchanged by an update) stay in place meanwhile.
    *
    * @returns The duration in ms
    */
-  private type(element: HTMLElement, from: number, pace: (ms: number) => number): number {
+  private type(element: HTMLElement, from: number, pace: (ms: number) => number, keep = 0): number {
     const nodes = textNodes(element);
     const full = nodes.map((node) => node.data);
     const total = full.reduce((sum, text) => sum + text.length, 0);
-    const duration = pace(clamp((total - from) * 22, 0, 2400));
-    if (duration <= 0 || total <= from) return 0;
+    const end = Math.max(from, total - keep);
+    const duration = pace(clamp((end - from) * 22, 0, 2400));
+    if (duration <= 0 || end <= from) return 0;
 
+    // Characters before `count` and from `end` on are shown; the caret
+    // follows the text node being typed
+    let caret: Element | null = null;
     const show = (count: number) => {
-      let left = count;
+      let offset = 0;
+      let at: Element | null = null;
       nodes.forEach((node, index) => {
         const text = full[index];
-        node.data = left >= text.length ? text : text.slice(0, Math.max(0, left));
-        left -= text.length;
+        let visible = '';
+        for (let i = 0; i < text.length; i++) {
+          if (offset + i < count || offset + i >= end) visible += text[i];
+        }
+        node.data = visible;
+        if (!at && count <= offset + text.length) at = node.parentElement;
+        offset += text.length;
       });
+      if (at !== caret) {
+        caret?.classList.remove('lpb-live-caret');
+        (at as Element | null)?.classList.add('lpb-live-caret');
+        caret = at;
+      }
     };
     show(from);
     element.classList.add('lpb-live-typing');
     const began = performance.now();
     const tick = () => {
       const done = Math.min(1, (performance.now() - began) / duration);
-      show(Math.round(from + (total - from) * done));
+      show(Math.round(from + (end - from) * done));
       if (done < 1 && element.isConnected) requestAnimationFrame(tick);
       else {
         show(total);
+        caret?.classList.remove('lpb-live-caret');
         element.classList.remove('lpb-live-typing');
       }
     };
@@ -543,10 +839,12 @@ export class LivePlayer {
   private say(text: string): void {
     const target = this.host.querySelector<HTMLElement>('.lpb-live-say');
     if (target) target.textContent = text;
+    this.entry(text);
   }
 
   private thinking(on: boolean): void {
     this.host.querySelector('.lpb-live-narration')?.classList.toggle('lpb-live-thinking', on);
+    if (on) this.focus(null);
   }
 
   private busy(on: boolean): void {

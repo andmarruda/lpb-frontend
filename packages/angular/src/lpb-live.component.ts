@@ -3,7 +3,7 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, Input, PLATFORM_ID, ViewChild, ViewEncapsulation, inject, output, signal,
   type AfterViewInit, type OnChanges, type OnDestroy, type SimpleChanges, type Type,
 } from '@angular/core';
-import { DEFAULT_BREAKPOINTS, LivePlayer, playLive, type Block, type Breakpoints, type LiveFrame, type Media, type PagePayload, type WidgetRenderer } from '@andmarruda/lpb-core';
+import { DEFAULT_BREAKPOINTS, LivePlayer, playLive, type Block, type Breakpoints, type LiveFrame, type LiveLabels, type Media, type PagePayload, type WidgetRenderer } from '@andmarruda/lpb-core';
 import { LpbPageComponent } from './lpb-page.component';
 
 /**
@@ -44,6 +44,16 @@ export class LpbLiveComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() loop = false;
   @Input() paused = false;
   @Input() pollMs?: number;
+  /** Address shown in a browser bar above the page; no bar when empty. */
+  @Input() address?: string;
+  /** Who builds the page, shown on the focus box (default "AI"). */
+  @Input() agent?: string;
+  /** Box that follows the node being changed. */
+  @Input() focus = true;
+  /** Once the session has played: back to the top (true), or 'overview' to zoom out over the whole page. */
+  @Input() finale: boolean | 'overview' = true;
+  /** Texts of the player's interface, for translation. Read when the player starts. */
+  @Input() labels?: LiveLabels;
   @Input() components: Record<string, Type<unknown>> = {};
   @Input() renderers?: Record<string, WidgetRenderer>;
   @Input() resolveMedia?: (id: string | number) => Media | null;
@@ -87,6 +97,11 @@ export class LpbLiveComponent implements OnChanges, AfterViewInit, OnDestroy {
       onTitle: (title) => this.pageTitle.emit(title),
       speed: this.speed,
       loop: this.loop,
+      address: this.address,
+      agent: this.agent,
+      focus: this.focus,
+      finale: this.finale,
+      labels: this.labels,
     });
     if (this.paused) player.pause();
     this.player = player;

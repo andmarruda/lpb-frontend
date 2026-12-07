@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LivePlayer, applyLiveOp, connectLive, renderPage, renderToString, timelineFromTree, type LiveOp, type PagePayload } from '../src/index.js';
+import { LivePlayer, applyLiveOp, connectLive, renderPage, renderToString, timelineFromTree, type LiveOp, type LivePlayerOptions, type PagePayload } from '../src/index.js';
 import { instance, payload } from './helpers.js';
 
 /** Operations computed by the server's TreeDiff (lpb tests/Unit/Live), with the trees around them */
@@ -108,7 +108,7 @@ describe('connectLive', () => {
 describe('LivePlayer', () => {
   afterEach(() => vi.useRealTimers());
 
-  function mount() {
+  function mount(extra: Partial<LivePlayerOptions> = {}) {
     document.body.innerHTML = '<div class="lpb-live-fit"><div class="lpb-live" data-frame="16:9" data-narration="right"><div class="lpb-live-viewport"></div><aside class="lpb-live-narration" aria-live="polite"><span class="lpb-live-say"></span></aside></div></div>';
     const host = document.querySelector<HTMLElement>('.lpb-live-fit')!;
     const viewport = host.querySelector<HTMLElement>('.lpb-live-viewport')!;
@@ -121,6 +121,7 @@ describe('LivePlayer', () => {
       },
       onEnd,
       reducedMotion: true,
+      ...extra,
     });
     return { host, viewport, trees, onEnd, player };
   }
@@ -161,5 +162,48 @@ describe('LivePlayer', () => {
 
     player.play();
     await vi.waitFor(() => expect(trees).toHaveLength(2));
+  });
+
+  it('adds its own interface: browser bar, focus box, narration log, counts and the empty page', async () => {
+    const { host, viewport, onEnd, player } = mount({
+      address: 'bakery.example.com',
+      agent: 'Claude',
+      labels: { title: 'Bakery', badge: 'AO VIVO', badgeDone: 'PRONTO', empty: 'Lendo os dados', done: 'Página pronta', stats: (s, w) => `${s}/${w}` },
+    });
+    const { start, ops } = timelineFromTree(payload([block('A', [heading('Hello'), heading('World')])]));
+    ops[0].narration = 'Adding the hero';
+
+    player.start(start);
+    expect(host.querySelector('.lpb-live-bar-address')!.textContent).toBe('bakery.example.com');
+    expect(host.querySelector('.lpb-live')!.hasAttribute('data-bar')).toBe(true);
+    expect(host.querySelector('.lpb-live-focus-agent')!.textContent).toBe('Claude');
+    expect(host.querySelector('.lpb-live-title')!.textContent).toBe('Bakery');
+    expect(host.querySelector('.lpb-live-badge')!.textContent).toBe('AO VIVO');
+    expect(viewport.getAttribute('data-empty')).toBe('Lendo os dados');
+    expect(host.querySelector('.lpb-live-stats')!.textContent).toBe('0/0');
+
+    player.push(ops);
+    player.end();
+    await vi.waitFor(() => expect(onEnd).toHaveBeenCalled());
+
+    expect(viewport.hasAttribute('data-empty')).toBe(false);
+    expect(host.querySelector('.lpb-live-stats')!.textContent).toBe('1/2');
+    expect([...host.querySelectorAll('.lpb-live-log p')].map((item) => item.textContent)).toEqual(['Adding the hero', 'Página pronta']);
+    expect(host.querySelector('.lpb-live-log .is-current p')!.textContent).toBe('Página pronta');
+    expect(host.querySelector('.lpb-live-badge')!.textContent).toBe('PRONTO');
+    expect(host.querySelector('.lpb-live')!.classList.contains('lpb-live-finished')).toBe(true);
+    expect(host.querySelector('.lpb-live-focus')!.classList.contains('is-visible')).toBe(false);
+    // The plain line stays for screen readers
+    expect(host.querySelector('.lpb-live-say')!.textContent).toBe('Adding the hero');
+  });
+
+  it('starts again with a clean log and no interface it was not asked for', () => {
+    const { host, player } = mount({ focus: false });
+    player.start(payload([]));
+    player.start(payload([]));
+    expect(host.querySelector('.lpb-live-bar')).toBeNull();
+    expect(host.querySelector('.lpb-live-focus')).toBeNull();
+    expect(host.querySelectorAll('.lpb-live-head')).toHaveLength(1);
+    expect(host.querySelector('.lpb-live-log')!.children).toHaveLength(0);
   });
 });

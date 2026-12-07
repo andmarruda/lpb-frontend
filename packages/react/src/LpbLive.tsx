@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LivePlayer, playLive, type Block, type LiveFrame, type PagePayload } from '@andmarruda/lpb-core';
+import { LivePlayer, playLive, type Block, type LiveFrame, type LiveLabels, type PagePayload } from '@andmarruda/lpb-core';
 import { LpbPage, type LpbPageProps } from './LpbPage.js';
 
 export interface LpbLiveProps extends Omit<LpbPageProps, 'payload' | 'fallback' | 'static'> {
@@ -21,13 +21,23 @@ export interface LpbLiveProps extends Omit<LpbPageProps, 'payload' | 'fallback' 
   pollMs?: number;
   onEnd?: () => void;
   onTitle?: (title: string) => void;
+  /** Address shown in a browser bar above the page; no bar when empty. */
+  address?: string;
+  /** Who builds the page, shown on the focus box (default "AI"). */
+  agent?: string;
+  /** Box that follows the node being changed (default true). */
+  focus?: boolean;
+  /** Once the session has played: back to the top (default true), or 'overview' to zoom out over the whole page. */
+  finale?: boolean | 'overview';
+  /** Texts of the player's interface, for translation. Read once, when the player starts. */
+  labels?: LiveLabels;
 }
 
 /**
  * A page built in front of the viewer (ADR 16): follows a live session, or
  * replays a finished tree, animating every change on the real page.
  */
-export function LpbLive({ url, tree, narrate, frame = 'responsive', narration = 'right', speed = 1, loop = false, paused = false, pollMs, onEnd, onTitle, className, ...page }: LpbLiveProps) {
+export function LpbLive({ url, tree, narrate, frame = 'responsive', narration = 'right', speed = 1, loop = false, paused = false, pollMs, onEnd, onTitle, address, agent, focus, finale, labels, className, ...page }: LpbLiveProps) {
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<LivePlayer | null>(null);
   const [payload, setPayload] = useState<PagePayload | null>(null);
@@ -41,6 +51,11 @@ export function LpbLive({ url, tree, narrate, frame = 'responsive', narration = 
       onTitle: (title) => latest.current.onTitle?.(title),
       speed,
       loop,
+      address,
+      agent,
+      focus,
+      finale,
+      labels,
     });
     player.current = live;
     const disconnect = playLive(live, { url, tree, narrate: latest.current.narrate, pollMs });

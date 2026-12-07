@@ -9,7 +9,7 @@ export { sceneCss, sceneLayerState, sceneFrame, type SceneKeyframe, type SceneLa
 export { enhance, registerBehavior, SCROLLY_GOTO_EVENT, SCROLLY_STEP_EVENT } from './behaviors.js';
 export { registerSceneLayer, SCENE_SEEK_EVENT, SCENE_PROGRESS_EVENT, type SceneLayerFactory, type SceneLayerController, type SceneLayerSource } from './scene-behavior.js';
 export { TreeStore, type NodeRef } from './store.js';
-export { applyLiveOp, timelineFromTree, connectLive, playLive, LivePlayer, LIVE_FRAMES, type LiveSource, type LiveOp, type LiveOpKind, type LiveHandlers, type ConnectOptions, type LiveFrame, type LivePlayerOptions } from './live.js';
+export { applyLiveOp, timelineFromTree, connectLive, playLive, LivePlayer, LIVE_FRAMES, type LiveSource, type LiveOp, type LiveOpKind, type LiveHandlers, type ConnectOptions, type LiveFrame, type LivePlayerOptions, type LiveLabels } from './live.js';
 export { ulid, isUlid } from './ulid.js';
 export * from './api.js';
 export { readEmbeddedPayload } from './loaders.js';
