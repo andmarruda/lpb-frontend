@@ -7,7 +7,7 @@ import { formatNumber } from './widgets/basic.js';
 import { safeUrl } from './sanitize.js';
 import { escapeHtml } from './vnode.js';
 import { on, onScrollWhileVisible, type Cleanup } from './dom.js';
-import { sceneBehavior } from './scene-behavior.js';
+import { sceneBehavior, sceneStill } from './scene-behavior.js';
 
 type Behavior = (element: HTMLElement) => Cleanup | void;
 
@@ -50,7 +50,31 @@ export function enhance(root: ParentNode | null | undefined): Cleanup {
       delete element.dataset.lpbEnhanced;
     });
   });
+  if (sceneStill()) void stillReady(root);
   return () => cleanups.splice(0).forEach((cleanup) => cleanup());
+}
+
+/**
+ * With `#lpb-still=…` in the URL (ADR 20): scrolls the requested node to the
+ * top, then sets data-lpb-ready="1" on <html> once the images on screen have
+ * decoded (at most 10 s), so a screenshot tool knows when to take the picture.
+ */
+async function stillReady(root: ParentNode): Promise<void> {
+  const html = document.documentElement;
+  if (html.dataset.lpbReady !== undefined) return;
+  html.dataset.lpbReady = '0';
+  const still = sceneStill();
+  const target = still?.node ? root.querySelector<HTMLElement>(`.lpb-n-${still.node}`) : null;
+  target?.scrollIntoView?.({ block: 'start', behavior: 'instant' as ScrollBehavior });
+  const onScreen = Array.from(root.querySelectorAll<HTMLImageElement>('img')).filter((img) => {
+    if (img.getAttribute('loading') === 'lazy' && getComputedStyle(img).visibility === 'hidden') return false;
+    const box = img.getBoundingClientRect();
+    return box.bottom >= 0 && box.top <= window.innerHeight;
+  });
+  onScreen.forEach((img) => img.setAttribute('loading', 'eager'));
+  const decoded = Promise.all(onScreen.map((img) => (img.decode ? img.decode().catch(() => undefined) : undefined)));
+  await Promise.race([decoded, new Promise((resolve) => setTimeout(resolve, 10000))]);
+  html.dataset.lpbReady = '1';
 }
 
 function tabsBehavior(element: HTMLElement): Cleanup {

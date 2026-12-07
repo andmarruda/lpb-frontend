@@ -49,9 +49,33 @@ import '@andmarruda/lpb-core/scene-model';
 ```
 
 Scenes dispatch `lpb:scene-progress` and listen to `lpb:scene-seek`
-(`{ progress }`, 0 to 1). Other runtimes can be added with
+(`{ progress, hold? }`, 0 to 1). With `hold: true` a scroll-driven scene
+shows that moment without scrolling and ignores the scroll until
+`lpb:scene-release`. Other runtimes can be added with
 `registerSceneLayer(type, factory)`. Set a scene's height with
 `--lpb-scene-height` in its styles (default `100vh`).
+
+Motion (ADR 17 of the Laravel package):
+
+- **Easing**: `linear`, `ease-in`, `ease-out`, `ease-in-out`, `step`,
+  `back-in` (anticipate), `back-out` (overshoot), `back-in-out`,
+  `bounce-out`, `elastic-out`, `spring`, or `cubic-bezier(x1, y1, x2, y2)`.
+- **Keyframes**: `scale_x` and `scale_y` multiply `scale` (squash and
+  stretch); `skew_x` leans a layer. A layer's `origin` (`{ x, y }` in
+  percent of its box) is the point it scales and turns around.
+- **Loops**: up to 3 tracks per layer that repeat in time (`duration`,
+  `loop` or `pingpong`, `delay`, `active_from` / `active_to`), added to
+  the scroll-driven motion.
+- **Frames** play at their own speed with `playback: loop | pingpong` and
+  `fps`.
+- **Stage**: `aspect` (`16:10`, …) keeps a fixed ratio with bands of
+  `aspect_fill`; `camera` keyframes (`x`, `y`, `zoom`) move the whole
+  scene, and each layer's `depth` (-1 near to 1 far) gives parallax.
+
+Stills for screenshots (ADR 20): open a page with `#lpb-still=<node id>@0.3`
+(or `#lpb-still=@0.3` for every scene). That scene is shown at that
+moment, without pinning, and `<html data-lpb-ready="1">` is set once the
+images on screen have decoded.
 
 ## Live build mode
 
@@ -74,6 +98,15 @@ framework packages wrap this in `<LpbLive>`; the core pieces are:
   narration. Fixed frames (`16:9`, `9:16`, `1:1`) are laid out at video
   size and scaled to fit, ready for screen recording. With reduced motion,
   changes are applied without animation.
+  - A changed scene plays from 0 to 1 (`sceneMs`, default 3000) and then
+    stays on its still frame until the finale.
+  - `finale`: `'auto'` (default) zooms out over pages up to three screens
+    tall (`'overview'`) and tours longer ones (`'tour'`: a steady scroll
+    that plays the scroll-driven scenes, `tourSpeed`, `tourMaxMs`).
+  - Recording mode (`record: true` or `?record=1`): a 16:9 frame, no cursor
+    or scrollbars, larger narration and the `.lpb-live-record` class.
+    `player.markers()` and `onMarker` give each operation's start and end
+    in ms; Shift+M downloads them as `lpb-live-markers.json`.
 
 Theme it with `--lpb-live-background` and `--lpb-live-panel-width`, and the
 `.lpb-live-*` classes in `styles.css`.

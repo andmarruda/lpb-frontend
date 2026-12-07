@@ -26,4 +26,7 @@ export { createContext, type RenderOptions, type WidgetContext, type WidgetRende
 export { videoEmbedUrl, formatNumber } from './basic.js';
 export { scrollytellingCss } from './scrollytelling.js';
 export { colorValue } from './shared.js';
-export { sceneCss, sceneLayerState, sceneFrame, type SceneKeyframe, type SceneLayerState } from './scene.js';
+export {
+  sceneCss, sceneLayerState, sceneFrame, sceneEase, isSceneEasing, sceneLoops, sceneLoopState, sceneCycle, scenePlaybackFrame,
+  sceneCameraState, sceneCameraTransform, sceneAspect, type SceneKeyframe, type SceneLayerState, type SceneEasing, type SceneLoop, type SceneCameraState,
+} from './scene.js';

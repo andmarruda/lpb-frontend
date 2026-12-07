@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  SCENE_PROGRESS_EVENT, SCENE_SEEK_EVENT, enhance, registerSceneLayer, renderToString, renderWidget, sceneCss,
+  SCENE_PROGRESS_EVENT, SCENE_RELEASE_EVENT, SCENE_SEEK_EVENT, enhance, sceneEase, sceneLoopState, sceneCycle, scenePlaybackFrame,
+  sceneCameraState, sceneCameraTransform, sceneStill, isSceneEasing, registerSceneLayer, renderToString, renderWidget, sceneCss,
   sceneFrame, sceneLayerState, treeCss, type Media, type SceneLayerController,
 } from '../src/index.js';
 import { instance, media, payload } from './helpers.js';
@@ -55,7 +56,7 @@ afterEach(() => {
 describe('scene interpolation', () => {
   it('interpolates between keyframes with the second keyframe easing', () => {
     const keyframes = [{ at: 0, x: -60, opacity: 0 }, { at: 0.5, x: 40, opacity: 1, easing: 'linear' }, { at: 1, x: 40, scale: 2 }];
-    expect(sceneLayerState(keyframes, 0)).toEqual({ x: -60, y: 0, scale: 1, rotate: 0, opacity: 0, progress: 0 });
+    expect(sceneLayerState(keyframes, 0)).toEqual({ x: -60, y: 0, scale: 1, scale_x: 1, scale_y: 1, rotate: 0, skew_x: 0, opacity: 0, progress: 0 });
     expect(sceneLayerState(keyframes, 0.25)).toMatchObject({ x: -10, opacity: 0.5 });
     // ease-in-out from x 40 / scale 1 to scale 2, half way
     expect(sceneLayerState(keyframes, 0.75)).toMatchObject({ x: 40, scale: 1.5, opacity: 1 });
@@ -79,7 +80,7 @@ describe('scene interpolation', () => {
 
   it('clamps values and ignores invalid keyframes', () => {
     const state = sceneLayerState([{ at: 'x', x: 10 }, { at: 0, x: 900, opacity: -1, scale: 'big' }, null], 2);
-    expect(state).toEqual({ x: 200, y: 0, scale: 1, rotate: 0, opacity: 0, progress: 1 });
+    expect(state).toEqual({ x: 200, y: 0, scale: 1, scale_x: 1, scale_y: 1, rotate: 0, skew_x: 0, opacity: 0, progress: 1 });
   });
 
   it('eases and picks frames', () => {
@@ -314,5 +315,125 @@ describe('scene behaviour', () => {
     enhance(root.parentElement);
     expect(root.dataset.lpbMode).toBeUndefined();
     expect(x(layer(root, 0))).toBe('40');
+  });
+});
+
+describe('scene motion v2 (ADR 17)', () => {
+  it('understands presets and cubic-bezier easings', () => {
+    expect(isSceneEasing('back-out')).toBe(true);
+    expect(isSceneEasing('cubic-bezier(.34, 1.56, .64, 1)')).toBe(true);
+    expect(isSceneEasing('cubic-bezier(1.2, 0, 0, 1)')).toBe(false); // x out of 0..1
+    expect(isSceneEasing('bounce')).toBe(false);
+    for (const easing of ['back-in', 'back-out', 'back-in-out', 'bounce-out', 'elastic-out', 'spring', 'cubic-bezier(0,0,1,1)']) {
+      expect(sceneEase(easing, 0)).toBe(0);
+      expect(sceneEase(easing, 1)).toBe(1);
+    }
+    expect(sceneEase('cubic-bezier(0,0,1,1)', 0.3)).toBeCloseTo(0.3, 4);
+    // Overshoot goes past the end, anticipation goes below the start
+    expect(Math.max(...[0.5, 0.6, 0.7, 0.8].map((t) => sceneEase('back-out', t)))).toBeGreaterThan(1);
+    expect(Math.min(...[0.1, 0.2, 0.3].map((t) => sceneEase('back-in', t)))).toBeLessThan(0);
+    expect(sceneEase('bounce-out', 0.5)).toBeCloseTo(0.765625, 5);
+  });
+
+  it('animates axis scales and skew, and emits their variables only when set', () => {
+    const state = sceneLayerState([{ at: 0 }, { at: 1, scale_y: 0.5, skew_x: 10, easing: 'linear' }], 0.5);
+    expect(state).toMatchObject({ scale_x: 1, scale_y: 0.75, skew_x: 5 });
+    const root = mount({ static_at: 0.5, layers: [{ media: image(1), origin: { x: 10, y: 90 }, keyframes: [{ at: 0 }, { at: 1, scale_y: 0.5, easing: 'linear' }] }, { media: image(2) }] });
+    expect(layer(root, 0).style.getPropertyValue('--lpb-scene-sy')).toBe('0.75');
+    expect(layer(root, 0).style.getPropertyValue('--lpb-scene-origin')).toBe('10% 90%');
+    expect(layer(root, 1).getAttribute('style')).not.toContain('--lpb-scene-sx');
+    expect(layer(root, 1).getAttribute('style')).not.toContain('origin');
+  });
+
+  it('adds loop tracks in time: translation adds, scale and opacity multiply', () => {
+    const loops = [{ duration: 1000, mode: 'loop' as const, delay: 0, active_from: 0, active_to: 0.5, keyframes: [{ at: 0, y: 0, scale: 1 }, { at: 1, y: 10, scale: 2, easing: 'linear' as const }] }];
+    const base = sceneLayerState([{ at: 0, y: 5, scale: 2 }], 0.2);
+    expect(sceneLoopState(base, loops, 0.2)).toMatchObject({ y: 5, scale: 2 }); // still frame: frame 0
+    expect(sceneLoopState(base, loops, 0.2, 1250)).toMatchObject({ y: 7.5, scale: 2.5 });
+    expect(sceneLoopState(base, loops, 0.8, 1250)).toMatchObject({ y: 5, scale: 2 }); // outside active
+    expect(sceneCycle(1500, 1000, 'pingpong')).toBe(0.5);
+    expect(sceneCycle(1750, 1000, 'pingpong')).toBe(0.25);
+    expect(scenePlaybackFrame(0, 10, 4, 'loop')).toBe(0);
+    expect(scenePlaybackFrame(450, 10, 4, 'loop')).toBe(0); // step 4 of 4 frames
+    expect(scenePlaybackFrame(500, 10, 4, 'pingpong')).toBe(1); // 0 1 2 3 2 1 | 0 1
+  });
+
+  it('moves layers with the camera by depth', () => {
+    const camera = sceneCameraState([{ at: 0, x: 0, zoom: 1 }, { at: 1, x: 10, zoom: 2, easing: 'linear' }], 0.5);
+    expect(camera).toEqual({ x: 5, y: 0, zoom: 1.5 });
+    expect(sceneCameraTransform(camera, 0)).toBe('scale(1.5) translate(-5cqw, 0cqh)');
+    expect(sceneCameraTransform(camera, 1)).toBeUndefined(); // far background stays
+    expect(sceneCameraTransform(camera, -1)).toBe('scale(2) translate(-10cqw, 0cqh)');
+    const root = mount({ static_at: 0.5, camera: [{ at: 0 }, { at: 1, zoom: 2, easing: 'linear' }], layers: [{ media: image(1), z: 3, depth: 0.5 }] });
+    const cam = root.querySelector<HTMLElement>('.lpb-scene__cam')!;
+    expect(cam.style.transform).toBe('scale(1.25) translate(0cqw, 0cqh)');
+    expect(cam.style.zIndex).toBe('3');
+    expect(cam.dataset.depth).toBe('0.5');
+  });
+
+  it('renders a fixed aspect with bands', () => {
+    const root = mount({ aspect: '16:10', aspect_fill: '#111111', background_color: '#ffffff', layers: [{ media: image(1) }] });
+    expect(root.classList.contains('lpb-scene--aspect')).toBe(true);
+    expect(root.style.getPropertyValue('--lpb-scene-ratio')).toBe('16 / 10');
+    expect(root.querySelector('.lpb-scene__box .lpb-scene__layer')).not.toBeNull();
+    expect(mount({ aspect: '99:1', layers: [{ media: image(1) }] }).querySelector('.lpb-scene__box')).toBeNull();
+  });
+
+  it('runs loops and frame playback while the scene is on screen', () => {
+    const { observers } = stubObservers();
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => frames.push(fn));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    const root = mount({
+      trigger: 'enter', static_at: 0,
+      layers: [
+        { media: image(1), loops: [{ duration: 1000, keyframes: [{ at: 0, x: 0 }, { at: 1, x: 10, easing: 'linear' }] }] },
+        { type: 'frames', playback: 'loop', fps: 10, frames: [{ image: image(2) }, { image: image(3) }] },
+      ],
+    });
+    enhance(root.parentElement);
+    const onScreen = observers.find((o) => o.options === undefined)!;
+    onScreen.callback([{ target: root, isIntersecting: true } as any], onScreen as any);
+    frames.shift()!(1000);
+    frames.shift()!(1500);
+    expect(x(layer(root, 0))).toBe('5');
+    expect(root.querySelector('.lpb-scene__frame.is-active')!.getAttribute('data-frame')).toBe('1');
+  });
+});
+
+describe('scene hold and stills (ADR 20)', () => {
+  it('holds a scroll scene without scrolling until released', () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { fn(0); return 0; });
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    const root = mount({ layers: [{ media: image(1), keyframes: [{ at: 0, x: -60 }, { at: 1, x: 40, easing: 'linear' }] }] });
+    let top = 0;
+    root.getBoundingClientRect = () => ({ top, height: 2500 } as DOMRect);
+    root.querySelector<HTMLElement>('.lpb-scene__stage')!.getBoundingClientRect = () => ({ top: 0, height: 1000 } as DOMRect);
+    enhance(root.parentElement);
+
+    root.dispatchEvent(new CustomEvent(SCENE_SEEK_EVENT, { detail: { progress: 0.5, hold: true } }));
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(x(layer(root, 0))).toBe('-10');
+    top = -1500;
+    window.dispatchEvent(new Event('scroll'));
+    expect(x(layer(root, 0))).toBe('-10'); // the scroll is ignored while held
+    root.dispatchEvent(new CustomEvent(SCENE_RELEASE_EVENT));
+    expect(x(layer(root, 0))).toBe('40');
+    expect(root.dataset.lpbHeld).toBeUndefined();
+  });
+
+  it('reads stills from the URL hash and shows that moment without pinning', () => {
+    expect(sceneStill('#lpb-still=01JCABC@0.3')).toEqual({ node: '01jcabc', progress: 0.3 });
+    expect(sceneStill('#lpb-still=@1')).toEqual({ node: null, progress: 1 });
+    expect(sceneStill('#other')).toBeNull();
+
+    vi.stubGlobal('location', { hash: '#lpb-still=@0.5' });
+    const root = mount({ layers: [{ media: image(1), keyframes: [{ at: 0, x: -60 }, { at: 1, x: 40, easing: 'linear' }] }] });
+    enhance(root.parentElement);
+    expect(root.dataset.lpbMode).toBeUndefined();
+    expect(root.dataset.lpbStill).toBe('1');
+    expect(x(layer(root, 0))).toBe('-10');
   });
 });

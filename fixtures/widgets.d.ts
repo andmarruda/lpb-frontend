@@ -2,6 +2,8 @@
 
 export interface LpbMedia {
   id: string | number;
+  /** Set when the reference names a part of the record (a scene SVG layer) */
+  part?: string;
   url: string;
   mime_type: string;
   meta: Record<string, unknown>;
@@ -494,6 +496,23 @@ export interface SceneConfig {
   static_at?: number;
   /** Background colour */
   background_color?: LpbColor;
+  /** none, or W:H such as 16:9; bands fill the rest of the frame. */
+  aspect?: string;
+  /** Band colour */
+  aspect_fill?: LpbColor;
+  /** Camera */
+  camera?: {
+    /** At */
+    at: number;
+    /** X (% of the stage) */
+    x?: number;
+    /** Y (% of the stage) */
+    y?: number;
+    /** Zoom */
+    zoom?: number;
+    /** Easing */
+    easing?: string;
+  }[];
   /** Captions */
   captions?: {
     /** Text */
@@ -539,6 +558,19 @@ export interface SceneConfig {
       /** Fit */
       fit?: "contain" | "cover";
     }[];
+    /** The point the layer scales and turns around. */
+    origin?: {
+      /** X (% of the layer) */
+      x?: number;
+      /** Y (% of the layer) */
+      y?: number;
+    };
+    /** 1 is the far background (barely follows the camera), -1 the near foreground. */
+    depth?: number;
+    /** Frames layers: follow progress, or play at their own speed. */
+    playback?: "progress" | "loop" | "pingpong";
+    /** Frames per second */
+    fps?: number;
     /** Keyframes */
     keyframes?: {
       /** At */
@@ -549,14 +581,56 @@ export interface SceneConfig {
       y?: number;
       /** Scale */
       scale?: number;
+      /** Multiplies scale: squash and stretch. */
+      scale_x?: number;
+      /** Scale Y */
+      scale_y?: number;
+      /** Skew X (deg) */
+      skew_x?: number;
       /** Rotation (deg) */
       rotate?: number;
       /** Opacity */
       opacity?: number;
       /** Animation progress */
       progress?: number;
-      /** Easing */
-      easing?: "linear" | "ease-in" | "ease-out" | "ease-in-out" | "step";
+      /** linear, ease-in, ease-out, ease-in-out, step, back-in, back-out, back-in-out, bounce-out, elastic-out, spring or cubic-bezier(x1, y1, x2, y2). */
+      easing?: string;
+    }[];
+    /** Motion that repeats in time, added to the keyframes. */
+    loops?: {
+      /** Duration (ms) */
+      duration: number;
+      /** Mode */
+      mode?: "loop" | "pingpong";
+      /** Delay (ms) */
+      delay?: number;
+      /** Active from */
+      active_from?: number;
+      /** Active to */
+      active_to?: number;
+      /** Keyframes */
+      keyframes?: {
+        /** At */
+        at: number;
+        /** X (% of width) */
+        x?: number;
+        /** Y (% of height) */
+        y?: number;
+        /** Scale */
+        scale?: number;
+        /** Multiplies scale: squash and stretch. */
+        scale_x?: number;
+        /** Scale Y */
+        scale_y?: number;
+        /** Skew X (deg) */
+        skew_x?: number;
+        /** Rotation (deg) */
+        rotate?: number;
+        /** Opacity */
+        opacity?: number;
+        /** linear, ease-in, ease-out, ease-in-out, step, back-in, back-out, back-in-out, bounce-out, elastic-out, spring or cubic-bezier(x1, y1, x2, y2). */
+        easing?: string;
+      }[];
     }[];
   }[];
 }

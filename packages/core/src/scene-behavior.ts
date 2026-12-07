@@ -13,10 +13,21 @@
  * and the caption list stay as they are.
  */
 import { on, onScrollWhileVisible, type Cleanup } from './dom.js';
-import { sceneCaptionVisible, sceneFrame, sceneLayerState, sceneLayerVars, sceneProgress, type SceneKeyframe } from './widgets/scene.js';
+import {
+  sceneCameraState, sceneCameraTransform, sceneCaptionVisible, sceneFrame, sceneLayerState, sceneLayerVars, sceneLoops,
+  sceneLoopState, scenePlaybackFrame, sceneProgress, type SceneKeyframe, type SceneLoop,
+} from './widgets/scene.js';
 
-/** Dispatched on a scene to show a moment: detail { progress: number } (0 to 1). Editors and the live mode use it to preview scenes. */
+/**
+ * Dispatched on a scene to show a moment: detail { progress: number, hold?: boolean } (progress 0 to 1).
+ * Editors and the live mode use it to preview scenes. Without `hold`, a scroll-driven scene scrolls the
+ * window to that moment. With `hold`, it shows the moment without scrolling and ignores the scroll until
+ * SCENE_RELEASE_EVENT (ADR 20).
+ */
 export const SCENE_SEEK_EVENT = 'lpb:scene-seek';
+
+/** Dispatched on a scene held by SCENE_SEEK_EVENT with `hold`: it follows its trigger again. */
+export const SCENE_RELEASE_EVENT = 'lpb:scene-release';
 
 /** Dispatched (bubbling) by a scene when its progress changes, at most once per animation frame: detail { progress: number }. */
 export const SCENE_PROGRESS_EVENT = 'lpb:scene-progress';
@@ -58,8 +69,15 @@ export function registerSceneLayer(type: string, factory: SceneLayerFactory): Cl
 
 interface Layer {
   element: HTMLElement;
+  /** Camera wrapper, when the scene has a camera */
+  cam: HTMLElement | null;
+  depth: number;
   type: string;
   keyframes: SceneKeyframe[];
+  loops: SceneLoop[];
+  /** Frames played at their own speed (loop, pingpong), not by progress */
+  playback: 'loop' | 'pingpong' | null;
+  fps: number;
   frames: HTMLImageElement[];
   src?: string;
   clip?: string;
@@ -71,7 +89,7 @@ interface Layer {
   progress: number;
 }
 
-function parseKeyframes(value: string | undefined): SceneKeyframe[] {
+function parseList(value: string | undefined): any[] {
   if (!value) return [];
   try {
     const parsed = JSON.parse(value);
@@ -81,19 +99,46 @@ function parseKeyframes(value: string | undefined): SceneKeyframe[] {
   }
 }
 
+/**
+ * A still requested by the page URL (ADR 20): `#lpb-still=<node id>@<progress>`, or `#lpb-still=@<progress>`
+ * for every scene. Screenshot tools use it to look at a scene at one moment.
+ */
+export function sceneStill(hash = typeof location !== 'undefined' ? location.hash : ''): { node: string | null; progress: number } | null {
+  const match = /(?:^#|&)lpb-still=([a-z0-9]*)@([0-9.]+)/i.exec(hash ?? '');
+  if (!match) return null;
+  return { node: match[1] ? match[1].toLowerCase() : null, progress: sceneProgress(match[2]) };
+}
+
+/** Shows a scene at one moment, without pinning, loops or triggers. */
+function stillScene(element: HTMLElement, progress: number, apply: (at: number) => void): Cleanup {
+  element.dataset.lpbStill = '1';
+  apply(progress);
+  return () => { delete element.dataset.lpbStill; };
+}
+
 export function sceneBehavior(element: HTMLElement): Cleanup {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return () => {};
+  const still = sceneStill();
+  const stillHere = still && (still.node === null || element.closest(`.lpb-n-${still.node}`) !== null);
+  if (!stillHere && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return () => {};
 
   const trigger = element.dataset.trigger === 'enter' || element.dataset.trigger === 'loop' ? element.dataset.trigger : 'scroll';
   const duration = Math.max(300, Number(element.dataset.duration) || 4000);
   const staticAt = sceneProgress(element.dataset.staticAt, 1);
   const stage = element.querySelector<HTMLElement>('.lpb-scene__stage') ?? element;
+  const camera = parseList(element.dataset.camera);
   const layers: Layer[] = Array.from(element.querySelectorAll<HTMLElement>('.lpb-scene__layer')).map((layer) => {
     const frames = Array.from(layer.querySelectorAll<HTMLImageElement>('.lpb-scene__frame'));
+    const cam = layer.parentElement?.classList.contains('lpb-scene__cam') ? layer.parentElement : null;
+    const playback = layer.dataset.playback === 'loop' || layer.dataset.playback === 'pingpong' ? layer.dataset.playback : null;
     return {
       element: layer,
+      cam,
+      depth: Number(cam?.dataset.depth) || 0,
       type: layer.dataset.type ?? 'image',
-      keyframes: parseKeyframes(layer.dataset.keyframes),
+      keyframes: parseList(layer.dataset.keyframes),
+      loops: sceneLoops(parseList(layer.dataset.loops)),
+      playback: frames.length > 1 ? playback : null,
+      fps: Number(layer.dataset.fps) || 12,
       frames,
       src: layer.dataset.src,
       clip: layer.dataset.clip,
@@ -110,27 +155,48 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
   const cleanups: Cleanup[] = [];
   let destroyed = false;
 
-  element.dataset.lpbMode = trigger;
-
   let current = -1;
+  /** ms since loops and frame playback started; undefined while they rest (still frame, reduced motion) */
+  let time: number | undefined;
+  const timed = layers.some((layer) => layer.loops.length > 0 || layer.playback !== null);
   const apply = (value: number, notify = true) => {
     const at = sceneProgress(value);
-    if (at === current) return;
+    if (at === current && time === undefined) return;
+    const moved = at !== current;
     current = at;
+    const view = camera.length ? sceneCameraState(camera, at) : null;
     for (const layer of layers) {
-      const state = sceneLayerState(layer.keyframes, at);
-      for (const [name, value] of sceneLayerVars(state)) layer.element.style.setProperty(name, value);
+      const state = sceneLoopState(sceneLayerState(layer.keyframes, at), layer.loops, at, time);
+      const vars = sceneLayerVars(state);
+      for (const [name, value] of vars) layer.element.style.setProperty(name, value);
+      for (const name of ['--lpb-scene-sx', '--lpb-scene-sy', '--lpb-scene-k']) {
+        if (!vars.some(([set]) => set === name)) layer.element.style.removeProperty(name);
+      }
+      if (layer.cam && view) layer.cam.style.transform = sceneCameraTransform(view, layer.depth) ?? '';
       layer.progress = state.progress;
       if (layer.frames.length) {
-        const active = sceneFrame(state.progress, layer.frames.length);
+        const active = layer.playback ? scenePlaybackFrame(time ?? 0, layer.fps, layer.frames.length, layer.playback) : sceneFrame(state.progress, layer.frames.length);
         layer.frames.forEach((frame, i) => frame.classList.toggle('is-active', i === active));
       }
       layer.controller?.seek(state.progress);
     }
+    if (!moved) return;
     for (const caption of captions) caption.element.classList.toggle('is-visible', sceneCaptionVisible(caption.from, caption.to, at));
     element.style.setProperty('--lpb-scene-progress', at.toFixed(4));
     if (notify) element.dispatchEvent(new CustomEvent(SCENE_PROGRESS_EVENT, { detail: { progress: at }, bubbles: true }));
   };
+
+  if (stillHere) {
+    // A screenshot of one moment: no pinning, triggers or loops
+    const done = stillScene(element, still!.progress, (at) => apply(at, false));
+    return () => {
+      done();
+      current = -1;
+      apply(staticAt, false);
+    };
+  }
+
+  element.dataset.lpbMode = trigger;
 
   // Runtime layers (Lottie, model)
   const load = (layer: Layer) => {
@@ -196,6 +262,36 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
   const stop = () => { playing = false; cancelAnimationFrame(frame); frame = 0; };
   cleanups.push(stop);
 
+  // Loops and frame playback run in time while the scene is on screen (ADR 17)
+  let clock = 0;
+  let clockStart: number | null = null;
+  const tickClock = (now: number) => {
+    if (clockStart === null) clockStart = now - (time ?? 0);
+    time = now - clockStart;
+    apply(current < 0 ? 0 : current, false);
+    clock = requestAnimationFrame(tickClock);
+  };
+  const runClock = (run: boolean) => {
+    if (!timed) return;
+    if (run && !clock) {
+      clockStart = null;
+      clock = requestAnimationFrame(tickClock);
+    } else if (!run && clock) {
+      cancelAnimationFrame(clock);
+      clock = 0;
+    }
+  };
+  cleanups.push(() => runClock(false));
+  if (timed) {
+    if (hasObserver) {
+      const onScreen = new IntersectionObserver((entries) => runClock(entries.some((entry) => entry.isIntersecting)));
+      onScreen.observe(element);
+      cleanups.push(() => onScreen.disconnect());
+    } else {
+      runClock(true);
+    }
+  }
+
   if (trigger === 'scroll') {
     // 0 when the scene's top reaches the top of the viewport, 1 when the pinned stage reaches the scene's bottom
     const range = () => element.getBoundingClientRect().height - (stage.getBoundingClientRect().height || window.innerHeight);
@@ -204,14 +300,25 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
       const distance = range();
       return distance > 0 ? -top / distance : top <= 0 ? 1 : 0;
     };
-    const update = () => { frame = 0; apply(progress()); };
+    let held = false;
+    const update = () => { frame = 0; if (!held) apply(progress()); };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     apply(progress(), false);
     onScrollWhileVisible(element, schedule, cleanups);
-    on(element, SCENE_SEEK_EVENT, (event: CustomEvent<{ progress?: number }>) => {
+    on(element, SCENE_SEEK_EVENT, (event: CustomEvent<{ progress?: number; hold?: boolean }>) => {
       const at = sceneProgress(event.detail?.progress);
-      window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top + Math.max(0, range()) * at });
+      if (event.detail?.hold) {
+        held = true;
+        element.dataset.lpbHeld = '1';
+      } else if (!held) {
+        window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top + Math.max(0, range()) * at });
+      }
       apply(at);
+    }, cleanups);
+    on(element, SCENE_RELEASE_EVENT, () => {
+      held = false;
+      delete element.dataset.lpbHeld;
+      apply(progress());
     }, cleanups);
   } else {
     const tick = (now: number) => {
@@ -252,6 +359,10 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
       played = true;
       apply(sceneProgress(event.detail?.progress));
     }, cleanups);
+    on(element, SCENE_RELEASE_EVENT, () => {
+      // A looping scene plays on; a scene played once stays where the seek left it
+      if (trigger === 'loop') play();
+    }, cleanups);
     apply(0, false);
   }
 
@@ -260,8 +371,10 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
     cleanups.forEach((cleanup) => cleanup());
     layers.forEach(release);
     current = -1;
+    time = undefined;
     apply(staticAt, false);
     delete element.dataset.lpbMode;
+    delete element.dataset.lpbHeld;
     element.style.removeProperty('--lpb-scene-progress');
   };
 }

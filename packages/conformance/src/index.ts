@@ -12,12 +12,15 @@ export function fixtureMedia(id: string | number): Media {
   return { id, url: `https://cdn.example/media/${id}.jpg`, mime_type: 'image/jpeg', meta: { alt: `Media ${id}` } };
 }
 
-/** Replaces {"$media": id} with resolved media records, as delivery payloads have them. */
+/** Replaces {"$media": id} (and {"$media": id, "part": name}, ADR 18) with resolved media records, as delivery payloads have them. */
 export function resolveFixtureMedia(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(resolveFixtureMedia);
   if (value && typeof value === 'object') {
     const object = value as Record<string, unknown>;
-    if (Object.keys(object).length === 1 && '$media' in object) return fixtureMedia(object.$media as string | number);
+    const keys = Object.keys(object);
+    if ('$media' in object && keys.every((key) => key === '$media' || key === 'part')) {
+      return fixtureMedia(typeof object.part === 'string' ? `${object.$media}-${object.part}` : (object.$media as string | number));
+    }
     return Object.fromEntries(Object.entries(object).map(([key, item]) => [key, resolveFixtureMedia(item)]));
   }
   return value;

@@ -426,12 +426,22 @@
    Theme with --lpb-scene-height, --lpb-scene-caption-bg and --lpb-scene-caption-color. */
 .lpb-scene { position: relative; margin: 0; background-color: var(--lpb-scene-bg, transparent); }
 .lpb-scene__stage { position: relative; height: var(--lpb-scene-height, 100vh); overflow: hidden; container-type: size; }
+/* Fixed aspect (ADR 17): the largest box of the ratio, centred, with bands of --lpb-scene-fill around it; motion uses the box */
+.lpb-scene--aspect { background-color: var(--lpb-scene-fill, var(--lpb-scene-bg, transparent)); }
+.lpb-scene--aspect > .lpb-scene__stage { display: grid; place-items: center; }
+.lpb-scene__box {
+  position: relative; overflow: hidden; container-type: size; background-color: var(--lpb-scene-bg, transparent);
+  width: min(100cqw, calc(100cqh * (var(--lpb-scene-ratio, 16 / 9)))); aspect-ratio: var(--lpb-scene-ratio, 16 / 9);
+}
+/* Camera (ADR 17): one full-stage wrapper per layer, moved by the camera according to the layer's depth */
+.lpb-scene__cam { position: absolute; inset: 0; transform-origin: 50% 50%; pointer-events: none; }
+.lpb-scene__cam > .lpb-scene__layer { pointer-events: auto; }
 .lpb-scene__layer {
   position: absolute; display: grid;
   left: calc(var(--lpb-scene-ax, 50%) + var(--lpb-scene-ox, 0px)); top: calc(var(--lpb-scene-ay, 50%) + var(--lpb-scene-oy, 0px));
   width: var(--lpb-scene-w, 80%); height: var(--lpb-scene-h, auto);
-  opacity: var(--lpb-scene-o, 1); transform-origin: center;
-  transform: translate(calc(var(--lpb-scene-x, 0) * 1cqw), calc(var(--lpb-scene-y, 0) * 1cqh)) translate(calc(var(--lpb-scene-ax, 50%) * -1), calc(var(--lpb-scene-ay, 50%) * -1)) rotate(calc(var(--lpb-scene-r, 0) * 1deg)) scale(var(--lpb-scene-s, 1));
+  opacity: var(--lpb-scene-o, 1); transform-origin: var(--lpb-scene-origin, center);
+  transform: translate(calc(var(--lpb-scene-x, 0) * 1cqw), calc(var(--lpb-scene-y, 0) * 1cqh)) translate(calc(var(--lpb-scene-ax, 50%) * -1), calc(var(--lpb-scene-ay, 50%) * -1)) rotate(calc(var(--lpb-scene-r, 0) * 1deg)) skewX(calc(var(--lpb-scene-k, 0) * 1deg)) scale(calc(var(--lpb-scene-s, 1) * var(--lpb-scene-sx, 1)), calc(var(--lpb-scene-s, 1) * var(--lpb-scene-sy, 1)));
 }
 .lpb-scene__layer > * { grid-area: 1 / 1; }
 .lpb-scene__layer > img { display: block; width: 100%; height: var(--lpb-scene-h, auto); max-width: none; object-fit: var(--lpb-scene-fit, contain); object-position: var(--lpb-scene-ax, 50%) var(--lpb-scene-ay, 50%); }
@@ -446,13 +456,16 @@
   opacity: 0; transition: opacity .3s ease; pointer-events: none;
 }
 .lpb-scene__caption.is-visible { opacity: 1; }
-.lpb-scene:not([data-lpb-mode]) .lpb-scene__caption { display: none; }
+.lpb-scene:not([data-lpb-mode]):not([data-lpb-still]) .lpb-scene__caption { display: none; }
+/* A still for screenshots (#lpb-still, ADR 20): captions over the picture, without fading */
+.lpb-scene[data-lpb-still] .lpb-scene__caption { transition: none; }
+.lpb-scene[data-lpb-still] > .lpb-scene__captions { display: none; }
 .lpb-scene__caption--top-left { top: 0; left: 0; } .lpb-scene__caption--top { top: 0; left: 50%; translate: -50% 0; } .lpb-scene__caption--top-right { top: 0; right: 0; }
 .lpb-scene__caption--left { top: 50%; left: 0; translate: 0 -50%; } .lpb-scene__caption--center { top: 50%; left: 50%; translate: -50% -50%; } .lpb-scene__caption--right { top: 50%; right: 0; translate: 0 -50%; }
 .lpb-scene__caption--bottom-left { bottom: 0; left: 0; } .lpb-scene__caption--bottom { bottom: 0; left: 50%; translate: -50% 0; } .lpb-scene__caption--bottom-right { bottom: 0; right: 0; }
 .lpb-scene__captions { display: grid; gap: .75em; padding: 1.5em 1em; }
 [data-lpb-mode] > .lpb-scene__captions { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-[data-lpb-mode] .lpb-scene__layer { will-change: transform, opacity; }
+[data-lpb-mode] .lpb-scene__layer, [data-lpb-mode] .lpb-scene__cam { will-change: transform, opacity; }
 /* Scroll: the scene is as tall as its stage plus its scroll length; the stage stays pinned meanwhile */
 .lpb-scene[data-lpb-mode="scroll"] { height: calc(var(--lpb-scene-height, 100vh) + var(--lpb-scene-length, 150vh)); }
 .lpb-scene[data-lpb-mode="scroll"] > .lpb-scene__stage { position: sticky; top: 0; }
@@ -587,3 +600,10 @@
   .lpb-live-badge::before, .lpb-live-log li, .lpb-live-dots i { animation: none; }
   .lpb-live-leave, .lpb-live-focus { transition: none; }
 }
+
+/* Recording mode (ADR 20): no cursor or scrollbars, larger narration. Applications hide their own controls with .lpb-live-record */
+.lpb-live-record, .lpb-live-record * { cursor: none !important; }
+.lpb-live-record .lpb-live-viewport { scrollbar-width: none; }
+.lpb-live-record .lpb-live-viewport::-webkit-scrollbar { display: none; }
+.lpb-live-record .lpb-live-narration { font-size: 1.4em; }
+

@@ -478,6 +478,20 @@ export const widgetDefinitions = [
       "trigger": "scroll",
       "scroll_length": "150vh",
       "background_color": "#e0f2fe",
+      "aspect": "16:9",
+      "aspect_fill": "#0c4a6e",
+      "camera": [
+        {
+          "at": 0.6,
+          "zoom": 1
+        },
+        {
+          "at": 1,
+          "x": -10,
+          "zoom": 1.3,
+          "easing": "cubic-bezier(.34, 1.56, .64, 1)"
+        }
+      ],
       "captions": [
         {
           "text": "<p>Help is called.</p>",
@@ -499,6 +513,7 @@ export const widgetDefinitions = [
             "$media": 1
           },
           "alt": "",
+          "depth": 1,
           "placements": [
             {
               "anchor": "bottom",
@@ -557,6 +572,10 @@ export const widgetDefinitions = [
               "width": "35%"
             }
           ],
+          "origin": {
+            "x": 50,
+            "y": 100
+          },
           "keyframes": [
             {
               "at": 0,
@@ -565,7 +584,36 @@ export const widgetDefinitions = [
             {
               "at": 0.6,
               "x": 40,
+              "easing": "back-out"
+            },
+            {
+              "at": 0.65,
+              "scale_x": 1.06,
+              "scale_y": 0.88,
               "easing": "ease-out"
+            },
+            {
+              "at": 0.75,
+              "scale_x": 1,
+              "scale_y": 1,
+              "easing": "bounce-out"
+            }
+          ],
+          "loops": [
+            {
+              "duration": 400,
+              "mode": "pingpong",
+              "active_to": 0.6,
+              "keyframes": [
+                {
+                  "at": 0,
+                  "y": 0
+                },
+                {
+                  "at": 1,
+                  "y": -0.6
+                }
+              ]
             }
           ]
         }
