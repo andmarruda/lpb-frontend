@@ -4,6 +4,57 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/).
 
+## [0.0.5] — 2026-12-07
+
+Renders scene motion v2 and follows the Laravel package 0.1.1-beta.6.
+
+### Added
+
+#### `@andmarruda/lpb-core`
+- Scene motion v2 (ADR 17 of the Laravel package):
+  - easing presets (`back-in`, `back-out`, `back-in-out`, `bounce-out`,
+    `elastic-out`, `spring`) and `cubic-bezier()`;
+  - `scale_x`, `scale_y` and `skew_x` keyframes, and a pivot per layer
+    (`origin`);
+  - loop tracks that repeat in time, and frames played at their own `fps`;
+  - a fixed stage `aspect` with bands, and a `camera` with parallax by
+    layer `depth`.
+  - New exports: `sceneEase`, `isSceneEasing`, `sceneLoops`,
+    `sceneLoopState`, `sceneCycle`, `scenePlaybackFrame`,
+    `sceneCameraState`, `sceneCameraTransform`, `sceneAspect`.
+- `lpb:scene-seek` accepts `hold: true`. A held scroll-driven scene does
+  not scroll the window and ignores the scroll until `lpb:scene-release`
+  (`SCENE_RELEASE_EVENT`).
+- Stills for screenshots (ADR 20): `#lpb-still=<node id>@<progress>` in the
+  page URL shows a scene at that moment, without pinning. `<html
+  data-lpb-ready="1">` is set once the images on screen have decoded.
+- Live player:
+  - **Scenes play when they change.** Changed scenes play from 0 to 1
+    (`sceneMs`) and then stay on their still frame until the finale.
+    Before, they showed their first frame.
+  - `finale: 'auto'` (default) zooms out over short pages and tours long
+    ones. The tour (`'tour'`) is a steady scroll that plays the scenes;
+    `tourSpeed` and `tourMaxMs` control it.
+  - Recording mode (`record`, or `?record=1`): a 16:9 frame, no cursor or
+    scrollbars, larger narration and the `.lpb-live-record` class.
+  - Markers for video editing: `markers()`, `onMarker`, and Shift+M to
+    download them.
+  - The player's own interface: a browser bar (`address`), a focus box
+    that follows the node being changed, a narration log with clock and
+    counts, an empty state, and translatable `labels`.
+
+#### `@andmarruda/lpb-react`, `-vue`, `-svelte`, `-angular`
+- `<LpbLive>` (`lpb-live` in Angular) takes:
+  - `address`, `agent`, `focus`, `labels`;
+  - `finale` (`'auto'` by default), `sceneMs`, `tourSpeed`, `tourMaxMs`;
+  - `record`;
+  - a marker callback: `onMarker` in React, the `marker` event in Vue,
+    `onmarker` in Svelte and the `marker` output in Angular.
+
+#### `@andmarruda/lpb-conformance`
+- Fixtures of the Laravel package 0.1.1-beta.6. Part references
+  (`{"$media": id, "part": name}`) resolve in fixtures.
+
 ## [0.0.4] — 2026-12-05
 
 Follows live sessions of the Laravel package 0.1.1-beta.5 (ADR 16).

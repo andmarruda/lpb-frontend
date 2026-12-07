@@ -1,6 +1,6 @@
 {
   "name": "@andmarruda/lpb-vue",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Vue 3 renderer of Laravel Page Builder pages",
   "keywords": [
     "laravel",
@@ -45,13 +45,13 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@andmarruda/lpb-core": "0.0.4"
+    "@andmarruda/lpb-core": "0.0.5"
   },
   "peerDependencies": {
     "vue": "^3.4"
   },
   "devDependencies": {
-    "@andmarruda/lpb-conformance": "0.0.4",
+    "@andmarruda/lpb-conformance": "0.0.5",
     "vue": "^3.5.0"
   }
 }
