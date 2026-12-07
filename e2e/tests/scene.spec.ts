@@ -113,3 +113,49 @@ for (const framework of FRAMEWORKS) {
     });
   });
 }
+
+for (const framework of FRAMEWORKS) {
+  test.describe(`${framework} scene motion v2 (ADR 17)`, () => {
+    test('a fixed aspect, a camera by depth, an origin, loops and frame playback', async ({ page }) => {
+      const errors = await open(page, `/${framework}/story`, framework);
+      const scene = page.locator('.lpb-scene', { has: page.locator('[aria-label="Motion"]') });
+      await scene.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }));
+      await expect(scene).toHaveAttribute('data-lpb-mode', 'enter');
+
+      // The box keeps 16:10 inside the stage, with bands around it
+      const ratio = await scene.locator('.lpb-scene__box').evaluate((el) => el.getBoundingClientRect().width / el.getBoundingClientRect().height);
+      expect(ratio).toBeCloseTo(1.6, 1);
+      expect(await scene.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(17, 24, 39)');
+
+      // Camera: depth 0 zooms with it, the far background (depth 1) stays
+      await scene.evaluate((el) => { el.dispatchEvent(new CustomEvent('lpb:scene-seek', { detail: { progress: 1 } })); });
+      const cams = scene.locator('.lpb-scene__cam');
+      await expect.poll(() => cams.nth(1).evaluate((el) => el.style.transform)).toContain('scale(2)');
+      expect(await cams.nth(0).evaluate((el) => el.style.transform)).toBe('');
+
+      // Origin: the arm turns around its bottom-left corner
+      const arm = scene.locator('.lpb-scene__layer[data-layer="1"]');
+      expect(await arm.evaluate((el) => { const s = getComputedStyle(el); return s.transformOrigin.split(' ')[0]; })).toBe('0px');
+
+      // The loop moves the arm and the walker changes frames in time, without scrolling
+      const y = () => arm.evaluate((el) => el.style.getPropertyValue('--lpb-scene-y'));
+      const first = await y();
+      await expect.poll(y).not.toBe(first);
+      const frame = () => scene.locator('.lpb-scene__layer[data-layer="2"] .lpb-scene__frame.is-active').getAttribute('data-frame');
+      const before = await frame();
+      await expect.poll(frame).not.toBe(before);
+      expect(errors).toEqual([]);
+    });
+
+    test('a still for screenshots from the URL hash (ADR 20)', async ({ page }) => {
+      const errors = await open(page, `/${framework}/story#lpb-still=@0.5`, framework);
+      await expect(page.locator('html')).toHaveAttribute('data-lpb-ready', '1', { timeout: 15_000 });
+      const scene = page.locator('.lpb-scene--scroll');
+      await expect(scene).toHaveAttribute('data-lpb-still', '1');
+      await expect(scene).not.toHaveAttribute('data-lpb-mode', /.*/);
+      // Half way: the vehicle is at the centre, and the caption is shown over the picture
+      expect(await offset(scene, 2)).toBe(0);
+      expect(errors).toEqual([]);
+    });
+  });
+}

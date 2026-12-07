@@ -108,6 +108,27 @@ class LpbDemoSeeder extends Seeder
                     ['type' => 'model', 'media' => ['$media' => $this->runtimeFiles['model']], 'poster' => ['$media' => $images[1]], 'clip' => 'Move', 'placements' => [['anchor' => 'right', 'offset_x' => '-5%', 'width' => '40%']]],
                 ],
             ], [['breakpoint' => null, 'state' => null, 'props' => ['--lpb-scene-height' => '60vh']]])]),
+            $this->block('flex', [$this->widget('spacer', ['height' => 400])]),
+            // Motion v2 (ADR 17): a fixed 16:10 stage, a camera, an origin, a loop and frames at their own speed; seeked by the tests
+            $this->block('flex', [$this->widget('scene', [
+                'label' => 'Motion', 'trigger' => 'enter', 'duration' => 30000, 'static_at' => 0,
+                'background_color' => '#e0f2fe', 'aspect' => '16:10', 'aspect_fill' => '#111827',
+                'camera' => [['at' => 0, 'zoom' => 1], ['at' => 1, 'zoom' => 2, 'easing' => 'linear']],
+                'layers' => [
+                    ['media' => ['$media' => $images[0]], 'depth' => 1, 'placements' => [['anchor' => 'top-left', 'width' => '100%']]],
+                    [
+                        'media' => ['$media' => $images[1]], 'alt' => 'Arm', 'z' => 1, 'origin' => ['x' => 0, 'y' => 100],
+                        'keyframes' => [['at' => 0, 'rotate' => 0], ['at' => 1, 'rotate' => 90, 'scale_y' => 0.5, 'easing' => 'back-out']],
+                        'loops' => [['duration' => 1000, 'mode' => 'pingpong', 'keyframes' => [['at' => 0, 'y' => 0], ['at' => 1, 'y' => 10, 'easing' => 'linear']]]],
+                        'placements' => [['anchor' => 'center', 'width' => '20%']],
+                    ],
+                    [
+                        'type' => 'frames', 'alt' => 'Walker', 'z' => 2, 'playback' => 'loop', 'fps' => 4,
+                        'frames' => [['image' => ['$media' => $images[1]]], ['image' => ['$media' => $images[2]]]],
+                        'placements' => [['anchor' => 'bottom-right', 'width' => '15%']],
+                    ],
+                ],
+            ], [['breakpoint' => null, 'state' => null, 'props' => ['--lpb-scene-height' => '60vh']]])]),
             $this->block('flex', [$this->widget('spacer', ['height' => 600])]),
         ];
     }

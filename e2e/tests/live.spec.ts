@@ -47,3 +47,30 @@ for (const framework of FRAMEWORKS) {
     expect(errors).toEqual([]);
   });
 }
+
+test('live: a scene plays when it is added and stays assembled until the finale (ADR 20)', async ({ request, page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const headers = await editor(request);
+  const media = await (await request.get(`${API}/editor/media`, { headers })).json();
+  const image = (media.data ?? media).find((item: { mime_type: string }) => item.mime_type === 'image/svg+xml');
+  const created = await (await request.post(`${API}/editor/pages`, { headers, data: { title: 'Live scene', slug: `live-scene-${Date.now()}` } })).json();
+  const { url } = await (await request.post(`${API}/editor/pages/${created.id}/live`, { headers })).json();
+
+  await page.goto(`/react/home?live=${encodeURIComponent(url)}&record=1`);
+  await expect(page.locator('.lpb-live')).toHaveClass(/lpb-live-record/);
+  const scene = {
+    id: ulid(), widget: 'scene', schema_version: 1, styles: [],
+    config: { label: 'Vehicle', layers: [{ media: { $media: image.id }, alt: 'Vehicle', keyframes: [{ at: 0, x: -50 }, { at: 1, x: 50, easing: 'linear' }], placements: [{ anchor: 'center', width: '30%' }] }] },
+  };
+  await save(request, headers, created.id, [{ id: ulid(), type: 'flex', styles: [], children: [], widgets: [scene] }], 'Adding the scene');
+  const element = page.locator('.lpb-live-viewport .lpb-scene');
+  // Held by the player on its still frame (static_at 1: the vehicle on the right)
+  await expect(element).toHaveAttribute('data-lpb-held', '1', { timeout: 15_000 });
+  await expect.poll(() => element.locator('.lpb-scene__layer').evaluate((el) => el.style.getPropertyValue('--lpb-scene-x')), { timeout: 15_000 }).toBe('50');
+
+  expect((await request.delete(`${API}/editor/pages/${created.id}/live`, { headers })).status()).toBe(204);
+  await expect(element).not.toHaveAttribute('data-lpb-held', '1', { timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
