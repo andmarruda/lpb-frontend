@@ -10,7 +10,7 @@ import { renderChildren } from './vnode.js';
 export const LpbPage = defineComponent({
   name: 'LpbPage',
   props: {
-    payload: { type: Object as PropType<Pick<PagePayload, 'blocks'> | null>, default: null },
+    payload: { type: Object as PropType<Pick<PagePayload, 'blocks' | 'locale' | 'dir'> | null>, default: null },
     /** Vue components by widget name: custom widgets or overrides of built-in ones. */
     components: { type: Object as PropType<Record<string, Component>>, default: () => ({}) },
     renderers: { type: Object as PropType<Record<string, WidgetRenderer>>, default: undefined },
@@ -22,7 +22,7 @@ export const LpbPage = defineComponent({
   },
   setup(props, { slots }) {
     const root = ref<HTMLElement | null>(null);
-    const nodes = computed(() => renderBlocks(props.payload?.blocks ?? [], { components: Object.keys(props.components), renderers: props.renderers, resolveMedia: props.resolveMedia, apiBase: props.apiBase }));
+    const nodes = computed(() => renderBlocks(props.payload?.blocks ?? [], { components: Object.keys(props.components), renderers: props.renderers, resolveMedia: props.resolveMedia, apiBase: props.apiBase, locale: props.payload?.locale }));
     const css = computed(() => treeCss(props.payload?.blocks ?? [], props.breakpoints));
 
     let cleanup = () => {};
@@ -37,7 +37,7 @@ export const LpbPage = defineComponent({
         // innerHTML: text children of <style> would be entity-escaped by the SSR
         // renderer; treeCss cannot contain markup
         css.value ? h('style', { 'data-lpb-styles': '', innerHTML: css.value }) : null,
-        h('div', { ref: root, class: 'lpb-page' }, renderChildren(nodes.value, (slot, key) => {
+        h('div', { ref: root, class: 'lpb-page', lang: props.payload?.locale, dir: props.payload?.dir }, renderChildren(nodes.value, (slot, key) => {
           const component = props.components[slot.instance.widget];
           return component ? h('div', { key, class: slot.className, 'data-lpb-widget': slot.instance.widget }, [h(component, { config: slot.instance.config, instance: slot.instance })]) : null;
         })),

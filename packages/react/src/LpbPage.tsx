@@ -8,7 +8,7 @@ export interface WidgetComponentProps<C = Record<string, any>> {
 }
 
 export interface LpbPageProps {
-  payload: Pick<PagePayload, 'blocks'> | null | undefined;
+  payload: Pick<PagePayload, 'blocks' | 'locale' | 'dir'> | null | undefined;
   /** React components by widget name: custom widgets or overrides of built-in ones. */
   components?: Record<string, ComponentType<WidgetComponentProps<any>>>;
   /** Extra core renderers by widget name. */
@@ -40,8 +40,8 @@ export function LpbPage({ payload, components = {}, renderers, resolveMedia, api
   latest.current = { renderers, resolveMedia };
   const rendererNames = Object.keys(renderers ?? {}).join(',');
   const nodes = useMemo(
-    () => renderBlocks(blocks ?? [], { components: names, renderers: latest.current.renderers, resolveMedia: latest.current.resolveMedia, apiBase }),
-    [blocks, names.join(','), rendererNames, apiBase],
+    () => renderBlocks(blocks ?? [], { components: names, renderers: latest.current.renderers, resolveMedia: latest.current.resolveMedia, apiBase, locale: payload?.locale }),
+    [blocks, names.join(','), rendererNames, apiBase, payload?.locale],
   );
   const css = useMemo(() => treeCss(blocks ?? [], breakpoints), [blocks, breakpoints]);
 
@@ -52,7 +52,7 @@ export function LpbPage({ payload, components = {}, renderers, resolveMedia, api
   return (
     <>
       {css ? <style data-lpb-styles="">{css}</style> : null}
-      <div ref={root} className={className ? `lpb-page ${className}` : 'lpb-page'}>
+      <div ref={root} className={className ? `lpb-page ${className}` : 'lpb-page'} lang={payload.locale} dir={payload.dir}>
         {renderVNode(nodes, (slot, key) => {
           const Component = components[slot.instance.widget];
           return Component ? (

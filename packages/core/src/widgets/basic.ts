@@ -111,14 +111,23 @@ export function stars(rating: number, scale: number): VNode {
 export const starRating: WidgetRenderer = (c) =>
   h('div', { class: 'lpb-star-rating' }, c.title ? h('span', { class: 'lpb-star-rating__title' }, c.title) : null, stars(Number(c.rating ?? 0), Number(c.scale ?? 5)));
 
-export function formatNumber(value: number, separator: boolean): string {
+/** A counter value: one decimal at most, grouped when `separator`, in the page's language when `locale` is given. */
+export function formatNumber(value: number, separator: boolean, locale?: string): string {
+  if (locale) {
+    try {
+      const digits = Number.isInteger(value) ? 0 : 1;
+      return new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: separator }).format(value);
+    } catch {
+      // An unknown tag falls back to the plain format
+    }
+  }
   const fixed = Number.isInteger(value) ? String(value) : value.toFixed(1);
   return separator ? fixed.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : fixed;
 }
 
-export const counter: WidgetRenderer = (c) =>
-  h('div', { class: 'lpb-counter', 'data-lpb': 'counter', 'data-start': Number(c.start ?? 0), 'data-end': Number(c.end ?? 0), 'data-duration': Number(c.duration ?? 2000), 'data-separator': c.thousand_separator === false ? '0' : '1' },
-    h('span', { class: 'lpb-counter__number' }, c.prefix ?? '', h('span', { 'data-lpb-value': '' }, formatNumber(Number(c.end ?? 0), c.thousand_separator !== false)), c.suffix ?? ''),
+export const counter: WidgetRenderer = (c, ctx) =>
+  h('div', { class: 'lpb-counter', 'data-lpb': 'counter', 'data-start': Number(c.start ?? 0), 'data-end': Number(c.end ?? 0), 'data-duration': Number(c.duration ?? 2000), 'data-separator': c.thousand_separator === false ? '0' : '1', 'data-locale': ctx.options.locale },
+    h('span', { class: 'lpb-counter__number' }, c.prefix ?? '', h('span', { 'data-lpb-value': '' }, formatNumber(Number(c.end ?? 0), c.thousand_separator !== false, ctx.options.locale)), c.suffix ?? ''),
     c.title ? h('span', { class: 'lpb-counter__title' }, c.title) : null);
 
 export const progressBar: WidgetRenderer = (c) => {

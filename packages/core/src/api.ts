@@ -95,9 +95,13 @@ export class LpbClient {
 
   // Delivery
 
-  /** The published payload, or null when the page is not published. */
-  async page(slug: string): Promise<PagePayload | null> {
-    return this.request<PagePayload>('GET', `/pages/${encodeURIComponent(slug)}`, undefined, true);
+  /**
+   * The published payload, or null when the page is not published. With a
+   * locale, the page's version in that language (ADR 22 of the Laravel package).
+   */
+  async page(slug: string, locale?: string): Promise<PagePayload | null> {
+    const query = locale ? `?locale=${encodeURIComponent(locale)}` : '';
+    return this.request<PagePayload>('GET', `/pages/${encodeURIComponent(slug)}${query}`, undefined, true);
   }
 
   async menu(location: string): Promise<any | null> {

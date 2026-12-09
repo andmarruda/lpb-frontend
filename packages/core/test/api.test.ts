@@ -13,6 +13,14 @@ describe('LpbClient', () => {
     expect(fetch.mock.calls[0][0]).toBe('https://site.test/lpb/api/pages/home');
   });
 
+  it('reads a page in a language', async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(json(200, { blocks: [], locale: 'pt-BR' }));
+    const client = new LpbClient({ baseUrl: 'https://site.test/lpb/api', fetch });
+
+    expect(await client.page('servicos', 'pt-BR')).toEqual({ blocks: [], locale: 'pt-BR' });
+    expect(fetch.mock.calls[0][0]).toBe('https://site.test/lpb/api/pages/servicos?locale=pt-BR');
+  });
+
   it('saves trees and maps conflicts and validation errors', async () => {
     const fetch = vi.fn()
       .mockResolvedValueOnce(json(200, { tree_version: 4, blocks: [] }))

@@ -21,7 +21,7 @@ import { buildNodes } from './dom';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LpbPageComponent implements OnChanges, AfterViewInit, OnDestroy {
-  @Input() payload: Pick<PagePayload, 'blocks'> | null | undefined = null;
+  @Input() payload: Pick<PagePayload, 'blocks' | 'locale' | 'dir'> | null | undefined = null;
   /** Angular components by widget name: custom widgets or overrides of built-in ones. */
   @Input() components: Record<string, Type<unknown>> = {};
   @Input() renderers?: Record<string, WidgetRenderer>;
@@ -69,7 +69,9 @@ export class LpbPageComponent implements OnChanges, AfterViewInit, OnDestroy {
 
     const page = this.renderer.createElement('div');
     this.renderer.setAttribute(page, 'class', 'lpb-page');
-    const nodes = renderBlocks(blocks, { components: Object.keys(this.components), renderers: this.renderers, resolveMedia: this.resolveMedia, apiBase: this.apiBase });
+    if (this.payload.locale) this.renderer.setAttribute(page, 'lang', this.payload.locale);
+    if (this.payload.dir) this.renderer.setAttribute(page, 'dir', this.payload.dir);
+    const nodes = renderBlocks(blocks, { components: Object.keys(this.components), renderers: this.renderers, resolveMedia: this.resolveMedia, apiBase: this.apiBase, locale: this.payload.locale });
     buildNodes(this.renderer, page, nodes, (slot, slotHost) => {
       const type = this.components[slot.instance.widget];
       if (!type) return;

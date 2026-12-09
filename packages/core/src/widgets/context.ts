@@ -7,6 +7,8 @@ export interface RenderOptions {
   resolveMedia?: (id: string | number) => Media | null;
   /** Base URL of the delivery API, for widgets that load data (nav-menu). */
   apiBase?: string;
+  /** Language of the page (payload.locale), for numbers and dates. */
+  locale?: string;
 }
 
 export interface WidgetContext {

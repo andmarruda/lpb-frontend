@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInWidgets, renderPage, renderToString, renderWidget, type Block } from '../src/index.js';
+import { builtInWidgets, formatNumber, renderPage, renderToString, renderWidget, type Block } from '../src/index.js';
 import { instance, media, payload, widgets } from './helpers.js';
 
 const render = (name: string, config: Record<string, unknown>) => renderToString(renderWidget(instance(name, config), { resolveMedia: media }));
@@ -70,5 +70,24 @@ describe('renderPage', () => {
   it('turns application components into slots', () => {
     const html = renderToString(renderPage(payload(blocks), { components: ['heading'] }), (slot) => `<x-${slot.instance.widget}></x-${slot.instance.widget}>`);
     expect(html).toContain('<x-heading></x-heading>');
+  });
+});
+
+describe('page language', () => {
+  it('formats counter numbers in the language of the page', () => {
+    expect(formatNumber(12500, true)).toBe('12,500');
+    expect(formatNumber(12500, true, 'de-DE')).toBe('12.500');
+    expect(formatNumber(1234.5, true, 'pt-BR')).toBe('1.234,5');
+    expect(formatNumber(12500, false, 'de-DE')).toBe('12500');
+    expect(formatNumber(12500, true, 'not a tag!')).toBe('12,500');
+  });
+
+  it('marks the page with its language and passes it to widgets', () => {
+    const block = { ...payload([{ id: 'B1', type: 'flex', styles: [], widgets: [instance('counter', { start: 0, end: 12500 })], children: [] }]), locale: 'de-DE', dir: 'ltr' as const };
+    const html = renderToString(renderPage(block));
+    expect(html).toContain('<div class="lpb-page" lang="de-DE" dir="ltr">');
+    expect(html).toContain('data-locale="de-DE"');
+    expect(html).toContain('12.500');
+    expect(renderToString(renderPage(payload([])))).toMatch(/^<div class="lpb-page">/);
   });
 });

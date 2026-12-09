@@ -176,10 +176,11 @@ function counterBehavior(element: HTMLElement): Cleanup {
   const end = Number(element.dataset.end) || 0;
   const duration = Math.max(0, Number(element.dataset.duration) || 0);
   const separator = element.dataset.separator !== '0';
+  const locale = element.dataset.locale || undefined;
   if (!value || duration === 0 || typeof IntersectionObserver === 'undefined') return () => {};
 
   let frame = 0;
-  value.textContent = formatNumber(start, separator);
+  value.textContent = formatNumber(start, separator, locale);
   const observer = new IntersectionObserver((entries) => {
     if (!entries.some((e) => e.isIntersecting)) return;
     observer.disconnect();
@@ -188,13 +189,13 @@ function counterBehavior(element: HTMLElement): Cleanup {
       const progress = Math.min(1, (now - began) / duration);
       const eased = 1 - (1 - progress) ** 3;
       const current = start + (end - start) * eased;
-      value.textContent = formatNumber(progress === 1 ? end : Number.isInteger(end) ? Math.round(current) : current, separator);
+      value.textContent = formatNumber(progress === 1 ? end : Number.isInteger(end) ? Math.round(current) : current, separator, locale);
       if (progress < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
   });
   observer.observe(element);
-  return () => { observer.disconnect(); cancelAnimationFrame(frame); value.textContent = formatNumber(end, separator); };
+  return () => { observer.disconnect(); cancelAnimationFrame(frame); value.textContent = formatNumber(end, separator, locale); };
 }
 
 function dismissBehavior(element: HTMLElement): Cleanup {

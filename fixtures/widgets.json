@@ -16,11 +16,13 @@
                             "properties": {
                                 "title": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 200
                                 },
                                 "content": {
                                     "type": "string",
-                                    "x-lpb-type": "richText"
+                                    "x-lpb-type": "richText",
+                                    "x-lpb-translatable": true
                                 }
                             },
                             "additionalProperties": false,
@@ -81,12 +83,14 @@
                     },
                     "title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Title"
                     },
                     "description": {
                         "type": "string",
                         "x-lpb-type": "richText",
+                        "x-lpb-translatable": true,
                         "title": "Description"
                     },
                     "dismissible": {
@@ -142,6 +146,7 @@
                 "properties": {
                     "before": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Before text"
                     },
@@ -150,11 +155,13 @@
                         "items": {
                             "type": "string"
                         },
+                        "x-lpb-translatable": true,
                         "minItems": 1,
                         "title": "Rotating words"
                     },
                     "after": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "After text"
                     },
@@ -226,6 +233,7 @@
                         ],
                         "additionalProperties": false,
                         "x-lpb-type": "media",
+                        "x-lpb-media": true,
                         "title": "Audio file"
                     },
                     "url": {
@@ -237,6 +245,7 @@
                     },
                     "title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Title"
                     },
@@ -286,21 +295,25 @@
                         ],
                         "additionalProperties": false,
                         "x-lpb-type": "media",
+                        "x-lpb-media": true,
                         "title": "Photo"
                     },
                     "name": {
                         "type": "string",
+                        "x-lpb-translatable": false,
                         "maxLength": 120,
                         "title": "Name"
                     },
                     "role": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 120,
                         "title": "Title"
                     },
                     "bio": {
                         "type": "string",
                         "x-lpb-type": "richText",
+                        "x-lpb-translatable": true,
                         "title": "Biography"
                     },
                     "link": {
@@ -318,7 +331,8 @@
                                 ]
                             },
                             "label": {
-                                "type": "string"
+                                "type": "string",
+                                "x-lpb-translatable": true
                             }
                         },
                         "required": [
@@ -330,6 +344,7 @@
                     },
                     "link_text": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 60,
                         "title": "Link text"
                     }
@@ -361,10 +376,12 @@
                     "content": {
                         "type": "string",
                         "x-lpb-type": "richText",
+                        "x-lpb-translatable": true,
                         "title": "Quote"
                     },
                     "author": {
                         "type": "string",
+                        "x-lpb-translatable": false,
                         "maxLength": 200,
                         "title": "Author"
                     },
@@ -397,6 +414,7 @@
                 "properties": {
                     "text": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 120,
                         "title": "Text"
                     },
@@ -415,7 +433,8 @@
                                 ]
                             },
                             "label": {
-                                "type": "string"
+                                "type": "string",
+                                "x-lpb-translatable": true
                             }
                         },
                         "required": [
@@ -448,6 +467,7 @@
                     },
                     "icon": {
                         "type": "string",
+                        "x-lpb-translatable": false,
                         "title": "Icon"
                     },
                     "icon_position": {
@@ -506,20 +526,24 @@
                         ],
                         "additionalProperties": false,
                         "x-lpb-type": "media",
+                        "x-lpb-media": true,
                         "title": "Background image"
                     },
                     "title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Title"
                     },
                     "description": {
                         "type": "string",
                         "x-lpb-type": "richText",
+                        "x-lpb-translatable": true,
                         "title": "Description"
                     },
                     "button_text": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 120,
                         "title": "Button text"
                     },
@@ -538,7 +562,8 @@
                                 ]
                             },
                             "label": {
-                                "type": "string"
+                                "type": "string",
+                                "x-lpb-translatable": true
                             }
                         },
                         "required": [
@@ -582,12 +607,14 @@
                 "properties": {
                     "language": {
                         "type": "string",
+                        "x-lpb-translatable": false,
                         "maxLength": 40,
                         "default": "plaintext",
                         "title": "Language"
                     },
                     "code": {
                         "type": "string",
+                        "x-lpb-translatable": false,
                         "maxLength": 100000,
                         "title": "Code"
                     },
@@ -643,6 +670,7 @@
                     },
                     "expired_message": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 300,
                         "title": "Message after the due date"
                     }
@@ -684,16 +712,19 @@
                     },
                     "prefix": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 20,
                         "title": "Prefix"
                     },
                     "suffix": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 20,
                         "title": "Suffix"
                     },
                     "title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Title"
                     },
@@ -743,6 +774,7 @@
                     },
                     "text": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 120,
                         "title": "Text in the middle"
                     }
@@ -765,6 +797,7 @@
                 "properties": {
                     "front_icon": {
                         "type": "string",
+                        "x-lpb-translatable": false,
                         "maxLength": 60,
                         "title": "Front icon"
                     },
@@ -787,30 +820,36 @@
                         ],
                         "additionalProperties": false,
                         "x-lpb-type": "media",
+                        "x-lpb-media": true,
                         "title": "Front background"
                     },
                     "front_title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Front title"
                     },
                     "front_description": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 1000,
                         "title": "Front description"
                     },
                     "back_title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Back title"
                     },
                     "back_description": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 1000,
                         "title": "Back description"
                     },
                     "button_text": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 120,
                         "title": "Button text"
                     },
@@ -829,7 +868,8 @@
                                 ]
                             },
                             "label": {
-                                "type": "string"
+                                "type": "string",
+                                "x-lpb-translatable": true
                             }
                         },
                         "required": [
@@ -890,6 +930,7 @@
                                 },
                                 "label": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 200
                                 },
                                 "type": {
@@ -913,13 +954,15 @@
                                 },
                                 "placeholder": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 200
                                 },
                                 "options": {
                                     "type": "array",
                                     "items": {
                                         "type": "string"
-                                    }
+                                    },
+                                    "x-lpb-translatable": true
                                 }
                             },
                             "additionalProperties": false,
@@ -931,6 +974,7 @@
                     },
                     "submit_text": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 120,
                         "default": "Send",
                         "title": "Button text"
@@ -953,6 +997,7 @@
                     },
                     "success_message": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 500,
                         "title": "Success message"
                     }
@@ -1018,14 +1063,17 @@
                                         "$media"
                                     ],
                                     "additionalProperties": false,
-                                    "x-lpb-type": "media"
+                                    "x-lpb-type": "media",
+                                    "x-lpb-media": true
                                 },
                                 "caption": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 300
                                 },
                                 "alt": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 300
                                 }
                             },
@@ -1081,6 +1129,7 @@
                 "properties": {
                     "text": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 500,
                         "title": "Text"
                     },
@@ -1123,7 +1172,8 @@
                                 ]
                             },
                             "label": {
-                                "type": "string"
+                                "type": "string",
+                                "x-lpb-translatable": true
                             }
                         },
                         "required": [
@@ -1173,6 +1223,7 @@
                         ],
                         "additionalProperties": false,
                         "x-lpb-type": "media",
+                        "x-lpb-media": true,
                         "title": "Image"
                     },
                     "spots": {
@@ -1192,10 +1243,12 @@
                                 },
                                 "label": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 120
                                 },
                                 "content": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 1000
                                 }
                             },
@@ -1239,6 +1292,7 @@
                 "properties": {
                     "code": {
                         "type": "string",
+                        "x-lpb-translatable": false,
                         "maxLength": 100000,
                         "title": "HTML code",
                         "description": "Rendered as is: only trusted editors should use it"
@@ -1264,6 +1318,7 @@
                 "properties": {
                     "icon": {
                         "type": "string",
+                        "x-lpb-translatable": false,
                         "maxLength": 60,
                         "title": "Icon",
                         "description": "A name from the icon set, or an emoji"
@@ -1307,7 +1362,8 @@
                                 ]
                             },
                             "label": {
-                                "type": "string"
+                                "type": "string",
+                                "x-lpb-translatable": true
                             }
                         },
                         "required": [
@@ -1340,17 +1396,20 @@
                 "properties": {
                     "icon": {
                         "type": "string",
+                        "x-lpb-translatable": false,
                         "maxLength": 60,
                         "title": "Icon"
                     },
                     "title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Title"
                     },
                     "description": {
                         "type": "string",
                         "x-lpb-type": "richText",
+                        "x-lpb-translatable": true,
                         "title": "Description"
                     },
                     "link": {
@@ -1368,7 +1427,8 @@
                                 ]
                             },
                             "label": {
-                                "type": "string"
+                                "type": "string",
+                                "x-lpb-translatable": true
                             }
                         },
                         "required": [
@@ -1416,10 +1476,12 @@
                             "properties": {
                                 "text": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 300
                                 },
                                 "icon": {
                                     "type": "string",
+                                    "x-lpb-translatable": false,
                                     "maxLength": 60
                                 },
                                 "link": {
@@ -1437,7 +1499,8 @@
                                             ]
                                         },
                                         "label": {
-                                            "type": "string"
+                                            "type": "string",
+                                            "x-lpb-translatable": true
                                         }
                                     },
                                     "required": [
@@ -1509,15 +1572,18 @@
                         ],
                         "additionalProperties": false,
                         "x-lpb-type": "media",
+                        "x-lpb-media": true,
                         "title": "Image"
                     },
                     "alt": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 300,
                         "title": "Alternative text"
                     },
                     "caption": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 500,
                         "title": "Caption"
                     },
@@ -1536,7 +1602,8 @@
                                 ]
                             },
                             "label": {
-                                "type": "string"
+                                "type": "string",
+                                "x-lpb-translatable": true
                             }
                         },
                         "required": [
@@ -1588,16 +1655,19 @@
                         ],
                         "additionalProperties": false,
                         "x-lpb-type": "media",
+                        "x-lpb-media": true,
                         "title": "Image"
                     },
                     "title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Title"
                     },
                     "description": {
                         "type": "string",
                         "x-lpb-type": "richText",
+                        "x-lpb-translatable": true,
                         "title": "Description"
                     },
                     "link": {
@@ -1615,7 +1685,8 @@
                                 ]
                             },
                             "label": {
-                                "type": "string"
+                                "type": "string",
+                                "x-lpb-translatable": true
                             }
                         },
                         "required": [
@@ -1681,14 +1752,17 @@
                                         "$media"
                                     ],
                                     "additionalProperties": false,
-                                    "x-lpb-type": "media"
+                                    "x-lpb-type": "media",
+                                    "x-lpb-media": true
                                 },
                                 "caption": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 300
                                 },
                                 "alt": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 300
                                 },
                                 "link": {
@@ -1706,7 +1780,8 @@
                                             ]
                                         },
                                         "label": {
-                                            "type": "string"
+                                            "type": "string",
+                                            "x-lpb-translatable": true
                                         }
                                     },
                                     "required": [
@@ -1785,6 +1860,7 @@
                 "properties": {
                     "address": {
                         "type": "string",
+                        "x-lpb-translatable": false,
                         "maxLength": 500,
                         "title": "Address or coordinates"
                     },
@@ -1853,7 +1929,8 @@
                                         "$media"
                                     ],
                                     "additionalProperties": false,
-                                    "x-lpb-type": "media"
+                                    "x-lpb-type": "media",
+                                    "x-lpb-media": true
                                 },
                                 "video_url": {
                                     "type": "string",
@@ -1863,6 +1940,7 @@
                                 },
                                 "caption": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 300
                                 }
                             },
@@ -1939,6 +2017,7 @@
                 "properties": {
                     "location": {
                         "type": "string",
+                        "x-lpb-translatable": false,
                         "maxLength": 120,
                         "title": "Menu location",
                         "description": "Location of a menu, loaded from the delivery API"
@@ -1984,18 +2063,21 @@
                 "properties": {
                     "trigger_text": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 60,
                         "default": "Open",
                         "title": "Button text"
                     },
                     "title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Panel title"
                     },
                     "content": {
                         "type": "string",
                         "x-lpb-type": "richText",
+                        "x-lpb-translatable": true,
                         "title": "Content"
                     },
                     "position": {
@@ -2034,14 +2116,17 @@
                             "properties": {
                                 "title": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 200
                                 },
                                 "price": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 40
                                 },
                                 "description": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 500
                                 },
                                 "image": {
@@ -2062,7 +2147,8 @@
                                         "$media"
                                     ],
                                     "additionalProperties": false,
-                                    "x-lpb-type": "media"
+                                    "x-lpb-type": "media",
+                                    "x-lpb-media": true
                                 },
                                 "link": {
                                     "type": "object",
@@ -2079,7 +2165,8 @@
                                             ]
                                         },
                                         "label": {
-                                            "type": "string"
+                                            "type": "string",
+                                            "x-lpb-translatable": true
                                         }
                                     },
                                     "required": [
@@ -2128,27 +2215,32 @@
                 "properties": {
                     "heading": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 120,
                         "title": "Heading"
                     },
                     "subheading": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Subheading"
                     },
                     "currency": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 10,
                         "default": "$",
                         "title": "Currency symbol"
                     },
                     "price": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 20,
                         "title": "Price"
                     },
                     "period": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 40,
                         "title": "Period"
                     },
@@ -2159,6 +2251,7 @@
                             "properties": {
                                 "text": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 200
                                 },
                                 "included": {
@@ -2175,6 +2268,7 @@
                     },
                     "button_text": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 120,
                         "title": "Button text"
                     },
@@ -2193,7 +2287,8 @@
                                 ]
                             },
                             "label": {
-                                "type": "string"
+                                "type": "string",
+                                "x-lpb-translatable": true
                             }
                         },
                         "required": [
@@ -2205,6 +2300,7 @@
                     },
                     "ribbon": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 40,
                         "title": "Ribbon"
                     }
@@ -2244,6 +2340,7 @@
                 "properties": {
                     "title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Title"
                     },
@@ -2255,6 +2352,7 @@
                     },
                     "inner_text": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 120,
                         "title": "Inner text"
                     },
@@ -2334,6 +2432,7 @@
                 "properties": {
                     "label": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Description",
                         "description": "Read by screen readers instead of the animation."
@@ -2483,6 +2582,7 @@
                                 "text": {
                                     "type": "string",
                                     "x-lpb-type": "richText",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 2000,
                                     "title": "Text"
                                 },
@@ -2558,6 +2658,7 @@
                                     ],
                                     "additionalProperties": false,
                                     "x-lpb-type": "media",
+                                    "x-lpb-media": true,
                                     "title": "File",
                                     "description": "Image, Lottie JSON or glTF binary (.glb), matching the type."
                                 },
@@ -2585,6 +2686,7 @@
                                                 ],
                                                 "additionalProperties": false,
                                                 "x-lpb-type": "media",
+                                                "x-lpb-media": true,
                                                 "title": "Image"
                                             }
                                         },
@@ -2616,16 +2718,19 @@
                                     ],
                                     "additionalProperties": false,
                                     "x-lpb-type": "media",
+                                    "x-lpb-media": true,
                                     "title": "Poster",
                                     "description": "Still image for Lottie and model layers, shown while loading and as fallback."
                                 },
                                 "alt": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 200,
                                     "title": "Alternative text"
                                 },
                                 "clip": {
                                     "type": "string",
+                                    "x-lpb-translatable": false,
                                     "maxLength": 100,
                                     "title": "Animation clip",
                                     "description": "Name of the glTF animation to play (model type); the first one when empty."
@@ -2644,6 +2749,7 @@
                                         "properties": {
                                             "breakpoint": {
                                                 "type": "string",
+                                                "x-lpb-translatable": false,
                                                 "maxLength": 40,
                                                 "title": "Breakpoint",
                                                 "description": "Leave empty for all sizes."
@@ -3219,12 +3325,14 @@
                                     ],
                                     "additionalProperties": false,
                                     "x-lpb-type": "media",
+                                    "x-lpb-media": true,
                                     "title": "Image",
                                     "description": "Transparent WebP or AVIF keeps cut-out images small."
                                 },
                                 "text": {
                                     "type": "string",
                                     "x-lpb-type": "richText",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 5000,
                                     "title": "Text"
                                 },
@@ -3260,6 +3368,7 @@
                                         "properties": {
                                             "breakpoint": {
                                                 "type": "string",
+                                                "x-lpb-translatable": false,
                                                 "maxLength": 40,
                                                 "title": "Breakpoint",
                                                 "description": "Leave empty for all sizes."
@@ -3404,12 +3513,14 @@
                     },
                     "placeholder": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "default": "Search\u2026",
                         "title": "Placeholder"
                     },
                     "button_text": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 60,
                         "title": "Button text"
                     }
@@ -3508,14 +3619,17 @@
                             "properties": {
                                 "heading": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 200
                                 },
                                 "description": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 1000
                                 },
                                 "button_text": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 120
                                 },
                                 "link": {
@@ -3533,7 +3647,8 @@
                                             ]
                                         },
                                         "label": {
-                                            "type": "string"
+                                            "type": "string",
+                                            "x-lpb-translatable": true
                                         }
                                     },
                                     "required": [
@@ -3560,10 +3675,12 @@
                                         "$media"
                                     ],
                                     "additionalProperties": false,
-                                    "x-lpb-type": "media"
+                                    "x-lpb-type": "media",
+                                    "x-lpb-media": true
                                 },
                                 "background_color": {
                                     "type": "string",
+                                    "x-lpb-translatable": false,
                                     "maxLength": 40
                                 }
                             },
@@ -3754,6 +3871,7 @@
                     },
                     "title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Title"
                     }
@@ -3780,6 +3898,7 @@
                 "properties": {
                     "title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "default": "Table of contents",
                         "title": "Title"
@@ -3789,6 +3908,7 @@
                         "items": {
                             "type": "string"
                         },
+                        "x-lpb-translatable": false,
                         "title": "Heading levels",
                         "description": "e.g. h2, h3"
                     },
@@ -3829,11 +3949,13 @@
                             "properties": {
                                 "title": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 120
                                 },
                                 "content": {
                                     "type": "string",
-                                    "x-lpb-type": "richText"
+                                    "x-lpb-type": "richText",
+                                    "x-lpb-translatable": true
                                 }
                             },
                             "additionalProperties": false,
@@ -3889,15 +4011,18 @@
                     "content": {
                         "type": "string",
                         "x-lpb-type": "richText",
+                        "x-lpb-translatable": true,
                         "title": "Content"
                     },
                     "name": {
                         "type": "string",
+                        "x-lpb-translatable": false,
                         "maxLength": 120,
                         "title": "Name"
                     },
                     "role": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 120,
                         "title": "Title"
                     },
@@ -3920,6 +4045,7 @@
                         ],
                         "additionalProperties": false,
                         "x-lpb-type": "media",
+                        "x-lpb-media": true,
                         "title": "Photo"
                     },
                     "rating": {
@@ -3956,14 +4082,17 @@
                             "properties": {
                                 "content": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 2000
                                 },
                                 "name": {
                                     "type": "string",
+                                    "x-lpb-translatable": false,
                                     "maxLength": 120
                                 },
                                 "role": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 120
                                 },
                                 "image": {
@@ -3984,7 +4113,8 @@
                                         "$media"
                                     ],
                                     "additionalProperties": false,
-                                    "x-lpb-type": "media"
+                                    "x-lpb-type": "media",
+                                    "x-lpb-media": true
                                 },
                                 "rating": {
                                     "type": "number",
@@ -4050,6 +4180,7 @@
                     "content": {
                         "type": "string",
                         "x-lpb-type": "richText",
+                        "x-lpb-translatable": true,
                         "title": "Content"
                     }
                 },
@@ -4073,6 +4204,7 @@
                 "properties": {
                     "text": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Text"
                     },
@@ -4108,7 +4240,8 @@
                                 ]
                             },
                             "label": {
-                                "type": "string"
+                                "type": "string",
+                                "x-lpb-translatable": true
                             }
                         },
                         "required": [
@@ -4145,11 +4278,13 @@
                             "properties": {
                                 "title": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 200
                                 },
                                 "content": {
                                     "type": "string",
-                                    "x-lpb-type": "richText"
+                                    "x-lpb-type": "richText",
+                                    "x-lpb-translatable": true
                                 }
                             },
                             "additionalProperties": false,
@@ -4229,6 +4364,7 @@
                         ],
                         "additionalProperties": false,
                         "x-lpb-type": "media",
+                        "x-lpb-media": true,
                         "title": "Video file"
                     },
                     "poster": {
@@ -4250,6 +4386,7 @@
                         ],
                         "additionalProperties": false,
                         "x-lpb-type": "media",
+                        "x-lpb-media": true,
                         "title": "Poster image"
                     },
                     "aspect_ratio": {
@@ -4306,6 +4443,7 @@
                 "properties": {
                     "title": {
                         "type": "string",
+                        "x-lpb-translatable": true,
                         "maxLength": 200,
                         "title": "Title"
                     },
@@ -4316,6 +4454,7 @@
                             "properties": {
                                 "title": {
                                     "type": "string",
+                                    "x-lpb-translatable": true,
                                     "maxLength": 200
                                 },
                                 "source": {
@@ -4349,7 +4488,8 @@
                                         "$media"
                                     ],
                                     "additionalProperties": false,
-                                    "x-lpb-type": "media"
+                                    "x-lpb-type": "media",
+                                    "x-lpb-media": true
                                 },
                                 "thumbnail": {
                                     "type": "object",
@@ -4369,10 +4509,12 @@
                                         "$media"
                                     ],
                                     "additionalProperties": false,
-                                    "x-lpb-type": "media"
+                                    "x-lpb-type": "media",
+                                    "x-lpb-media": true
                                 },
                                 "duration": {
                                     "type": "string",
+                                    "x-lpb-translatable": false,
                                     "maxLength": 20
                                 }
                             },

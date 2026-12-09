@@ -68,6 +68,12 @@ export interface PagePayload {
   revision_id: string | null;
   design_version: number | null;
   blocks: Block[];
+  /** BCP 47 language of this version of the page (ADR 22 of the Laravel package). */
+  locale?: string;
+  /** Text direction of the language. */
+  dir?: 'ltr' | 'rtl';
+  /** Published language versions of the page, for hreflang links (`x-default` included). */
+  alternates?: Array<{ locale: string; url: string }>;
 }
 
 /** The working tree returned by the editor API: references unresolved, with tree_version. */

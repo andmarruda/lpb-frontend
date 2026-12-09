@@ -58,6 +58,7 @@ export function renderBlocks(blocks: Block[], options: PageRenderOptions = {}): 
   return blocks.map((block) => renderBlock(block, options, components));
 }
 
-export function renderPage(payload: Pick<PagePayload, 'blocks'>, options: PageRenderOptions = {}): VNode {
-  return h('div', { class: 'lpb-page' }, renderBlocks(payload.blocks ?? [], options));
+export function renderPage(payload: Pick<PagePayload, 'blocks' | 'locale' | 'dir'>, options: PageRenderOptions = {}): VNode {
+  const locale = options.locale ?? payload.locale;
+  return h('div', { class: 'lpb-page', lang: payload.locale, dir: payload.dir }, renderBlocks(payload.blocks ?? [], { ...options, locale }));
 }
