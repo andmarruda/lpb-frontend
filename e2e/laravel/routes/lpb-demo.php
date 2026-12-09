@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('web')->group(function () {
 
 // One shell per framework, each loading that framework's bundle
-Route::get('/{framework}/{slug}', function (string $framework, string $slug, PageDeliveryService $delivery) {
-    $payload = $delivery->published($slug) ?? abort(404);
+// ?locale= serves a language version of the page (ADR 22)
+Route::get('/{framework}/{slug}', function (Request $request, string $framework, string $slug, PageDeliveryService $delivery) {
+    $locale = $request->query('locale');
+    $payload = (is_string($locale) ? $delivery->published($slug, $locale) : $delivery->published($slug)) ?? abort(404);
     return response()->view("shells.{$framework}", ['lpb' => $payload]);
 })->whereIn('framework', ['react', 'vue', 'svelte', 'angular'])->where('slug', '[a-z0-9-]+');
 

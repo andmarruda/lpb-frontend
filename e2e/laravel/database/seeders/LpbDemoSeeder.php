@@ -7,6 +7,7 @@ use Andmarruda\Lpb\Contracts\MenuRepositoryInterface;
 use Andmarruda\Lpb\Contracts\PageRepositoryInterface;
 use Andmarruda\Lpb\Contracts\PageTreeRepositoryInterface;
 use Andmarruda\Lpb\Contracts\PublishingServiceInterface;
+use Andmarruda\Lpb\Locales\PageLocales;
 use Andmarruda\Lpb\Support\Ulid;
 use Andmarruda\Lpb\Widgets\WidgetRegistry;
 use App\Models\User;
@@ -45,12 +46,28 @@ class LpbDemoSeeder extends Seeder
         $this->page('widgets', 'Every widget', $this->everyWidget($images));
         $this->page('story', 'Story', $this->story($images));
         $this->page('draft-only', 'Draft only', [$this->block('flex', [$this->widget('heading', ['text' => 'Not published'])])], publish: false);
+        $this->languages();
     }
 
-    private function page(string $slug, string $title, array $blocks, bool $publish = true): void
+    /**
+     * A page in Brazilian Portuguese with an English version (ADR 22).
+     */
+    private function languages(): void
+    {
+        $heading = $this->widget('heading', ['text' => 'Atendimento rápido', 'tag' => 'h1']);
+        $counter = $this->widget('counter', ['end' => 12500, 'title' => 'Clientes atendidos', 'duration' => 300]);
+        $id = $this->page('servicos', 'Serviços', [$this->block('flex', [$heading, $counter])], locale: 'pt-BR');
+
+        $locales = app(PageLocales::class);
+        $locales->save($id, 'en', ['slug' => 'services', 'title' => 'Services']);
+        $locales->patchTranslations($id, 'en', 0, ["{$heading['id']}:/text" => 'Fast service', "{$counter['id']}:/title" => 'Customers served']);
+        $locales->publish($id, 'en', 'seeder');
+    }
+
+    private function page(string $slug, string $title, array $blocks, bool $publish = true, ?string $locale = null): string
     {
         $pages = app(PageRepositoryInterface::class);
-        $page = $pages->create(['title' => $title, 'slug' => $slug]);
+        $page = $pages->create(array_filter(['title' => $title, 'slug' => $slug, 'locale' => $locale]));
         $pages->setSeo($page['id'], \Andmarruda\Lpb\ValueObjects\SEO::fromArray(['title' => "{$title} | LPB demo", 'description' => "{$title} built with Laravel Page Builder"]));
 
         $trees = app(PageTreeRepositoryInterface::class);
@@ -59,6 +76,7 @@ class LpbDemoSeeder extends Seeder
         if ($publish) {
             app(PublishingServiceInterface::class)->publish($page['id'], 'seeder');
         }
+        return (string) $page['id'];
     }
 
     private function everyWidget(array $images): array
