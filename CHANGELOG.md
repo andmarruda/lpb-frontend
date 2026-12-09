@@ -4,6 +4,31 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/).
 
+## [0.0.6] — 2026-12-09
+
+Renders language versions of a page and follows the Laravel package
+0.1.1-beta.7.
+
+### Added
+
+#### `@andmarruda/lpb-core`
+- `PagePayload` gains optional `locale`, `dir` and `alternates` (ADR 22 of
+  the Laravel package).
+- `renderPage` puts `lang` and `dir` on the page, and widgets get the
+  language as `RenderOptions.locale`.
+- Counters format their numbers in the page's language with
+  `Intl.NumberFormat` (`12.500` in `pt-BR`); without a language, the output
+  is unchanged. `formatNumber(value, separator, locale?)`.
+- `LpbClient.page(slug, locale?)` reads a language version.
+
+#### `@andmarruda/lpb-react`, `-vue`, `-svelte`, `-angular`
+- The page component puts `lang` and `dir` on the page and passes the
+  language to widgets.
+
+#### `@andmarruda/lpb-conformance`
+- Fixtures of the Laravel package 0.1.1-beta.7, with the `x-lpb-media` and
+  `x-lpb-translatable` marks.
+
 ## [0.0.5] — 2026-12-07
 
 Renders scene motion v2 and follows the Laravel package 0.1.1-beta.6.

@@ -1,6 +1,6 @@
 {
   "name": "@andmarruda/lpb-conformance",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "Fixtures and reference HTML every Laravel Page Builder renderer must match",
   "keywords": [
     "laravel",
@@ -45,6 +45,6 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@andmarruda/lpb-core": "0.0.5"
+    "@andmarruda/lpb-core": "0.0.6"
   }
 }
