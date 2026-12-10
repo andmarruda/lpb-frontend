@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.0.7] — 2026-12-10
+
 Server-rendered body of published pages (ADR 23 of the Laravel package).
 
 ### Added
