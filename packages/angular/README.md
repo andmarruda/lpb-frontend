@@ -40,4 +40,11 @@ live session's signed viewer URL, or builds a finished page again
 <lpb-live [tree]="payload" [loop]="true" [speed]="1.5" />
 ```
 
+## Server rendering
+
+`prerender` is the core's DOM-free renderer, re-exported. Angular widget
+components are not rendered on the server: they become empty placeholders.
+`<lpb-page>` builds the page again on the client and replaces the
+prerendered markup; it does not hydrate it.
+
 MIT © Anderson Arruda

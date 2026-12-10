@@ -4,6 +4,36 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Server-rendered body of published pages (ADR 23 of the Laravel package).
+
+### Added
+
+#### `@andmarruda/lpb-core`
+- `prerender(payload, options): string`: the page's HTML for `#lpb-app`,
+  with its scoped CSS, without a DOM. `isPrerendered(element)`.
+
+#### `@andmarruda/lpb-react`, `-vue`, `-svelte`
+- `prerender` in a new `/server` entry, with the framework's server
+  renderer (Vue's is asynchronous), so application widget components
+  render too.
+- `mountPage(element, props)` hydrates prerendered markup, or renders.
+
+#### `@andmarruda/lpb-angular`
+- `prerender`, the core's renderer re-exported; the component replaces the
+  markup instead of hydrating it.
+
+#### `@andmarruda/lpb-conformance`
+- `hiddenContentFixtures`, `markupText` and `missingTexts`: content hidden
+  by interaction must be in the prerendered markup.
+
+### Changed
+
+#### `@andmarruda/lpb-svelte`
+- No empty `<style data-lpb-styles>` when the page has no CSS, as in the
+  other packages.
+
 ## [0.0.6] — 2026-12-09
 
 Renders language versions of a page and follows the Laravel package

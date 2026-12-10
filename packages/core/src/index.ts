@@ -3,6 +3,7 @@ export * from './vnode.js';
 export { sanitizeHtml, safeUrl } from './sanitize.js';
 export { icon, registerIcon, hasIcon, NETWORK_LABELS } from './icons.js';
 export { nodeClass, cssValue, variantsCss, treeCss } from './styles.js';
+export { prerender, isPrerendered, type PrerenderOptions } from './prerender.js';
 export { renderPage, renderBlocks, renderBlock, renderWidget, widgetClass, type PageRenderOptions } from './render.js';
 export { builtInWidgets, createContext, videoEmbedUrl, formatNumber, colorValue, scrollytellingCss, type RenderOptions, type WidgetContext, type WidgetRenderer } from './widgets/index.js';
 export {

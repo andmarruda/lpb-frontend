@@ -34,4 +34,21 @@ live session's signed viewer URL, or builds a finished page again
 <LpbLive tree={payload} loop speed={1.5} />
 ```
 
+## Server rendering
+
+`prerender` renders `LpbPage` with `svelte/server`. Import it from server
+code, where `.svelte` files are compiled for the server (SvelteKit, Vite
+SSR). `mountPage` hydrates the element when it holds prerendered markup and
+mounts otherwise; pass the same props.
+
+```ts
+// Server
+import { prerender } from "@andmarruda/lpb-svelte/server";
+const html = prerender(payload, { components });
+
+// Browser
+import { mountPage } from "@andmarruda/lpb-svelte";
+mountPage(document.getElementById("lpb-app")!, { payload: readEmbeddedPayload(), components });
+```
+
 MIT © Anderson Arruda

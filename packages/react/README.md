@@ -36,4 +36,21 @@ live session's signed viewer URL, or builds a finished page again
 <LpbLive tree={payload} loop speed={1.5} />
 ```
 
+## Server rendering
+
+`prerender` renders `<LpbPage>` with `react-dom/server`, your widget
+components included. It lives in a separate entry so client bundles do not
+carry the server renderer. `mountPage` hydrates the element when it holds
+prerendered markup and renders it otherwise; pass the same props.
+
+```tsx
+// Node render endpoint
+import { prerender } from "@andmarruda/lpb-react/server";
+const html = prerender(payload, { components });
+
+// Browser
+import { mountPage } from "@andmarruda/lpb-react";
+mountPage(document.getElementById("lpb-app")!, { payload: readEmbeddedPayload(), components });
+```
+
 MIT © Anderson Arruda

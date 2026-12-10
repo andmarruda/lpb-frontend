@@ -2,7 +2,8 @@ import { Component, Input, provideZonelessChangeDetection } from '@angular/core'
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
-import { LpbLiveComponent, LpbPageComponent } from '../src/index';
+import { LpbLiveComponent, LpbPageComponent, prerender } from '../src/index';
+import { prerender as corePrerender } from '@andmarruda/lpb-core';
 
 @Component({ selector: 'test-heading', standalone: true, template: '<strong class="custom">{{ config.text }}!</strong>' })
 class HeadingComponent {
@@ -79,5 +80,19 @@ describe('LpbLiveComponent', () => {
     fixture.detectChanges();
     expect(pageHtml(host)).toBe(normalizeHtml(expectedHtml(pageFixture)));
     expect(host.querySelector('.lpb-live-say')!.textContent).toBe('Building');
+  });
+});
+
+describe('prerender (ADR 23)', () => {
+  it('is the core prerender, and the component replaces prerendered markup with the same page', () => {
+    expect(prerender).toBe(corePrerender);
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(LpbPageComponent);
+    fixture.nativeElement.innerHTML = prerender(pageFixture);
+    fixture.componentRef.setInput('payload', pageFixture);
+    fixture.componentRef.setInput('static', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.lpb-page')).toHaveLength(1);
+    expect(normalizeHtml(fixture.nativeElement.innerHTML)).toBe(normalizeHtml(prerender(pageFixture)));
   });
 });

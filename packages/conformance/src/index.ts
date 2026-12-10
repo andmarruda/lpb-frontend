@@ -121,3 +121,58 @@ function normalizeStyle(element: Element, style: string): string {
 function escape(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+
+const plain = (html: unknown): string[] => (typeof html === 'string' ? html.replace(/<[^>]*>/g, ' ').split(/\s{2,}/).map((t) => t.trim()).filter(Boolean) : []);
+const strings = (...values: unknown[]): string[] => values.flatMap((value) => (typeof value === 'string' && value !== '' ? [value] : []));
+
+/**
+ * Text a widget shows only after an interaction or as time passes (closed
+ * panels, other tabs, later slides, off-canvas content, the back of a flip
+ * box, scene captions, later scrollytelling steps). It must be in the
+ * prerendered markup (ADR 23), hidden with `hidden` or CSS, not left out.
+ */
+const HIDDEN_CONTENT: Record<string, (example: any) => string[]> = {
+  accordion: (c) => c.items.flatMap((item: any) => [...strings(item.title), ...plain(item.content)]),
+  toggle: (c) => c.items.flatMap((item: any) => [...strings(item.title), ...plain(item.content)]),
+  tabs: (c) => c.items.flatMap((item: any) => [...strings(item.title), ...plain(item.content)]),
+  'image-carousel': (c) => c.slides.map((slide: any) => `Media ${slide.image.$media}`),
+  'media-carousel': (c) => c.slides.flatMap((slide: any) => [...strings(slide.caption), slide.image ? `Media ${slide.image.$media}` : 'Video']),
+  slides: (c) => c.slides.flatMap((slide: any) => strings(slide.heading, slide.description, slide.button_text)),
+  'testimonial-carousel': (c) => c.items.flatMap((item: any) => strings(item.content, item.name)),
+  'off-canvas': (c) => [...strings(c.title), ...plain(c.content)],
+  'flip-box': (c) => strings(c.back_title, c.back_description),
+  hotspot: (c) => c.spots.flatMap((spot: any) => strings(spot.label, spot.content)),
+  scene: (c) => [...strings(c.label), ...c.captions.flatMap((caption: any) => plain(caption.text))],
+  scrollytelling: (c) => c.steps.flatMap((step: any) => plain(step.text)),
+  'animated-headline': (c) => strings(...c.rotating),
+  'video-playlist': (c) => c.videos.flatMap((video: any) => strings(video.title)),
+};
+
+/** Library widget fixtures with content hidden by interaction, and the texts the markup must contain. */
+export const hiddenContentFixtures: Array<{ name: string; payload: PagePayload; texts: string[] }> = widgetFixtures
+  .filter((fixture) => fixture.name in HIDDEN_CONTENT)
+  .map((fixture) => ({ ...fixture, texts: HIDDEN_CONTENT[fixture.name](widgetDefinitions.find((d) => d.name === fixture.name)!.example) }));
+
+/**
+ * Text of markup as a crawler reads it without running scripts: tags
+ * dropped (attribute values such as alt and aria-label kept), entities
+ * decoded, whitespace collapsed. Needs no DOM.
+ */
+export function markupText(html: string): string {
+  const attributes = [...html.matchAll(/\s(?:alt|aria-label|title)="([^"]*)"/g)].map((match) => match[1]);
+  return decode([html.replace(/<style[^>]*>[\s\S]*?<\/style>/g, ' ').replace(/<[^>]*>/g, ' '), ...attributes].join(' ')).replace(/\s+/g, ' ').trim();
+}
+
+function decode(value: string): string {
+  return value.replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos|nbsp);/gi, (_, entity: string) => {
+    const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+    if (entity[0] !== '#') return named[entity.toLowerCase()];
+    return String.fromCodePoint(entity[1] === 'x' || entity[1] === 'X' ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10));
+  });
+}
+
+/** Texts of `texts` missing from the markup (empty when all are present). */
+export function missingTexts(html: string, texts: string[]): string[] {
+  const text = markupText(html);
+  return texts.filter((expected) => !text.includes(expected.replace(/\s+/g, ' ').trim()));
+}

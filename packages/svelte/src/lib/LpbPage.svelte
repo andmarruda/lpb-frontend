@@ -22,8 +22,10 @@
   const language = $derived(Object.fromEntries(Object.entries({ lang: payload?.locale, dir: payload?.dir }).filter(([, v]) => v)));
   const nodes = $derived(renderBlocks(payload?.blocks ?? [], { components: Object.keys(components), renderers, resolveMedia, apiBase, locale: payload?.locale }));
   // treeCss output cannot contain markup: values are stripped of < > and
-  // selectors are built only from known states and [a-z0-9] node ids
-  const style = $derived(payload ? `<style data-lpb-styles="">${treeCss(payload.blocks ?? [], breakpoints)}</style>` : '');
+  // selectors are built only from known states and [a-z0-9] node ids. No
+  // element without CSS, as in the other packages and the core's prerender
+  const css = $derived(payload ? treeCss(payload.blocks ?? [], breakpoints) : '');
+  const style = $derived(css ? `<style data-lpb-styles="">${css}</style>` : '');
 
   $effect(() => {
     void nodes;

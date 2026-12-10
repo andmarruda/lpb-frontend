@@ -111,4 +111,20 @@ framework packages wrap this in `<LpbLive>`; the core pieces are:
 Theme it with `--lpb-live-background` and `--lpb-live-panel-width`, and the
 `.lpb-live-*` classes in `styles.css`.
 
+## Server rendering
+
+`prerender(payload, options)` returns the page's HTML for `#lpb-app` (ADR 23
+of the Laravel package): the scoped CSS in `<style data-lpb-styles>`, then
+`<div class="lpb-page">`. It needs no DOM. Widgets rendered by application
+components become empty placeholders unless `options.slot` returns their
+HTML. Content hidden by interaction (closed panels, other tabs, later
+slides, off-canvas content) is in the markup, and scenes are at their still
+frame. `isPrerendered(element)` tells a client whether to hydrate.
+
+```ts
+import { prerender } from "@andmarruda/lpb-core";
+
+const html = prerender(payload, { breakpoints });
+```
+
 MIT © Anderson Arruda
