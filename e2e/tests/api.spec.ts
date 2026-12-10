@@ -99,7 +99,11 @@ test.describe('security', () => {
       await page.locator('a').first().click({ trial: true }).catch(() => {});
       await page.getByRole('link', { name: 'Go' }).click({ timeout: 2000 }).catch(() => {});
       expect(await page.evaluate(() => (window as any).__xss), framework).toBeUndefined();
-      await expect(page.locator('script:not([type="application/json"]):not([type="module"])')).toHaveCount(0);
+      await expect(page.locator('script:not([type="application/json"]):not([type="application/ld+json"]):not([type="module"])')).toHaveCount(0);
+      // The structured data carries the title, escaped so it cannot close its script element
+      for (const data of await page.locator('script[type="application/ld+json"]').allTextContents()) {
+        expect(data, framework).not.toContain('<');
+      }
     }
   });
 });
