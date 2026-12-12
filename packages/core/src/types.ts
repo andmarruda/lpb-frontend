@@ -40,6 +40,8 @@ export type BlockType = 'flex' | 'grid';
 export interface Block {
   id: string;
   type: BlockType;
+  /** In-page link target, written as the block element's id (ADR 28 of the Laravel package). */
+  anchor?: string | null;
   styles: StyleVariant[];
   widgets: WidgetInstance[];
   children: Block[];

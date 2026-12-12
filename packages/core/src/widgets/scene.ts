@@ -16,10 +16,10 @@
  * registerSceneLayer.
  */
 import type { Breakpoints, Media } from '../types.js';
-import { cx, h, type VNode } from '../vnode.js';
+import { cx, h, type AttrValue, type VNode } from '../vnode.js';
 import { mediaAlt, type WidgetRenderer } from './context.js';
 import { ANCHORS, length, placementCss, placementRules, type PlacementRule } from './placement.js';
-import { colorValue, dimension, isImage, pick } from './shared.js';
+import { colorValue, isImage, pick } from './shared.js';
 
 /** A named curve or `cubic-bezier(x1, y1, x2, y2)` (ADR 17). */
 export type SceneEasing =
@@ -89,7 +89,7 @@ const MULTIPLIED: Animated[] = ['scale', 'scale_x', 'scale_y', 'opacity'];
 const CAMERA_DEFAULTS = { x: 0, y: 0, zoom: 1 };
 const PRESETS = ['linear', 'ease-in', 'ease-out', 'ease-in-out', 'step', 'back-in', 'back-out', 'back-in-out', 'bounce-out', 'elastic-out', 'spring'] as const;
 const BEZIER = /^cubic-bezier\(\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*\)$/;
-const MAX_LOOPS = 3;
+const MAX_LOOPS = 4;
 const MAX_LOOP_KEYFRAMES = 6;
 const LAYER_TYPES = ['image', 'frames', 'lottie', 'model'] as const;
 const CAPTION_POSITIONS = Object.keys(ANCHORS);
@@ -267,8 +267,14 @@ export function sceneLoopState(base: SceneLayerState, loops: SceneLoop[], sceneA
   return out;
 }
 
-/** The camera at a scene progress (ADR 17): position in percent of the stage and zoom. */
-export function sceneCameraState(camera: unknown, sceneAt: number): SceneCameraState {
+/**
+ * The camera at a scene progress (ADR 17): position in percent of the stage
+ * and zoom. With `bounds` "stage" (the default, ADR 25) the camera stays on
+ * the stage: at zoom z the view is 100 / z % of the stage, so its centre
+ * moves at most 50 - 50 / z % from the middle (none at zoom 1 or below).
+ * "free" lets it pan past the edges.
+ */
+export function sceneCameraState(camera: unknown, sceneAt: number, bounds: 'stage' | 'free' = 'stage'): SceneCameraState {
   const list = (Array.isArray(camera) ? camera : []).flatMap((k): Array<{ at: number; x?: number; y?: number; zoom?: number; easing?: string }> => {
     const at = finite(k?.at);
     if (at === undefined) return [];
@@ -282,7 +288,16 @@ export function sceneCameraState(camera: unknown, sceneAt: number): SceneCameraS
     }];
   }).sort((a, b) => a.at - b.at);
   if (list.length === 0) return { ...CAMERA_DEFAULTS };
-  return interpolate(complete(list as any, CAMERA_DEFAULTS, ['x', 'y', 'zoom']), sceneProgress(sceneAt), ['x', 'y', 'zoom']);
+  const state = interpolate(complete(list as any, CAMERA_DEFAULTS, ['x', 'y', 'zoom']), sceneProgress(sceneAt), ['x', 'y', 'zoom']);
+  if (bounds === 'free') return state;
+  const limit = Math.max(0, 50 - 50 / state.zoom);
+  // + 0 turns -0 into 0
+  return { x: clamp(state.x, -limit, limit) + 0, y: clamp(state.y, -limit, limit) + 0, zoom: state.zoom };
+}
+
+/** `camera_bounds` of a scene: "stage" unless "free". */
+export function sceneCameraBounds(value: unknown): 'stage' | 'free' {
+  return value === 'free' ? 'free' : 'stage';
 }
 
 /**
@@ -395,7 +410,9 @@ export const scene: WidgetRenderer = (c, ctx) => {
   const aspect = sceneAspect(c.aspect);
   const fill = aspect ? colorValue(c.aspect_fill) ?? background : undefined;
   const camera = Array.isArray(c.camera) && c.camera.length ? c.camera : undefined;
-  const cameraAt = camera ? sceneCameraState(camera, staticAt) : undefined;
+  const bounds = sceneCameraBounds(c.camera_bounds);
+  const cameraAt = camera ? sceneCameraState(camera, staticAt, bounds) : undefined;
+  const align = pick(c.stage_align, ['top', 'center', 'bottom'] as const, 'top');
   const style = [
     `--lpb-scene-length:${length(c.scroll_length, '150vh')}`,
     background && `--lpb-scene-bg:${background}`,
@@ -427,8 +444,10 @@ export const scene: WidgetRenderer = (c, ctx) => {
       'data-fps': playback !== 'progress' ? clamp(Math.round(finite(layer?.fps) ?? 12), 1, 60) : undefined,
       style: styles.join(';'),
     };
-    const img = (media: Media | null, extra: Record<string, unknown> = {}) => isImage(media)
-      ? h('img', { src: media.url, alt: mediaAlt(media, alt), width: dimension(media.meta?.['width']), height: dimension(media.meta?.['height']), decoding: 'async', ...extra })
+    // Eager on the first screen, lazy further down (ADR 27); layers never take the high fetch priority
+    const sizes = sceneLayerSizes(layer?.placements);
+    const img = (media: Media | null, extra: Record<string, AttrValue> = {}, deferred = false) => isImage(media)
+      ? ctx.img(media, { alt: mediaAlt(media, alt), ...extra }, { deferred, lcp: false, defaultSizes: sizes })
       : null;
 
     let node: VNode | null;
@@ -439,8 +458,8 @@ export const scene: WidgetRenderer = (c, ctx) => {
       node = h('div', { ...attrs, 'data-frames': frames.length },
         frames.map((media: Media, f: number) => img(media, {
           // Hidden frames are out of the accessibility tree (visibility: hidden), so each keeps its own alt
-          class: cx('lpb-scene__frame', f === active && 'is-active'), 'data-frame': f, loading: f === 0 || f === active ? undefined : 'lazy',
-        })));
+          class: cx('lpb-scene__frame', f === active && 'is-active'), 'data-frame': f,
+        }, f !== 0 && f !== active)));
     } else if (type === 'lottie' || type === 'model') {
       const poster = ctx.media(layer?.poster);
       const src = runtimeMedia(ctx.media(layer?.media), type);
@@ -473,8 +492,9 @@ export const scene: WidgetRenderer = (c, ctx) => {
   const content = [layerNodes, captionNodes];
 
   return h('figure', {
-    class: cx('lpb-scene', `lpb-scene--${trigger}`, aspect && 'lpb-scene--aspect'), 'data-lpb': 'scene', 'data-trigger': trigger,
-    'data-duration': duration, 'data-static-at': staticAt, 'data-camera': camera ? JSON.stringify(camera) : undefined, style,
+    class: cx('lpb-scene', `lpb-scene--${trigger}`, aspect && 'lpb-scene--aspect', align !== 'top' && `lpb-scene--align-${align}`), 'data-lpb': 'scene', 'data-trigger': trigger,
+    'data-duration': duration, 'data-static-at': staticAt, 'data-camera': camera ? JSON.stringify(camera) : undefined,
+    'data-camera-bounds': camera && bounds === 'free' ? 'free' : undefined, style,
   },
     h('div', { class: 'lpb-scene__stage', role: label ? 'img' : undefined, 'aria-label': label },
       // With an aspect, layers and captions live in a box of that ratio; the stage around it shows the bands
@@ -482,15 +502,50 @@ export const scene: WidgetRenderer = (c, ctx) => {
     captions.length ? h('figcaption', { class: 'lpb-scene__captions' }, captions.map((caption) => ctx.richText(caption.text, 'div', 'lpb-scene__text lpb-rich-text'))) : null);
 };
 
+/** `sizes` of a layer's images (ADR 27): its base placement width as a share of the viewport. */
+function sceneLayerSizes(placements: unknown): string {
+  const list = Array.isArray(placements) ? (placements as any[]) : [];
+  const base = list.find((p) => !p?.breakpoint) ?? list[0];
+  if (!base || base.fit === 'cover') return '100vw';
+  const width = length(base.width, '80%');
+  const match = /^(\d+(?:\.\d+)?)(%|vw|px)$/.exec(width);
+  if (!match) return '100vw';
+  return match[2] === 'px' ? width : `${match[1]}vw`;
+}
+
+/** Position declarations of a caption at an anchor, resetting the other sides. */
+function captionPosition(position: string): string {
+  const [x, y] = ANCHORS[position] ?? ANCHORS.bottom;
+  const side = (value: string, start: string, end: string) =>
+    value === '0%' ? `${start}:0;${end}:auto` : value === '100%' ? `${start}:auto;${end}:0` : `${start}:50%;${end}:auto`;
+  const shift = (value: string) => (value === '50%' ? '-50%' : '0');
+  return `${side(x, 'left', 'right')};${side(y, 'top', 'bottom')};translate:${shift(x)} ${shift(y)}`;
+}
+
 /**
  * CSS of the layer placements of one scene instance (custom properties on
- * each layer), base rules first and narrower breakpoints last.
+ * each layer) and of caption positions by breakpoint (ADR 25), base rules
+ * first and narrower breakpoints last.
  */
 export function sceneCss(selector: string, config: Record<string, unknown> | undefined, breakpoints: Breakpoints): string {
   const layers = Array.isArray(config?.layers) ? (config!.layers as any[]) : [];
   const rules: PlacementRule[] = [];
   layers.forEach((layer, i) => {
     rules.push(...placementRules(`${selector} .lpb-scene__layer[data-layer="${i}"]`, layer?.placements, breakpoints, 'lpb-scene'));
+  });
+  // Captions are numbered as rendered: those with text only
+  const captions = Array.isArray(config?.captions) ? (config!.captions as any[]).filter((caption) => typeof caption?.text === 'string' && caption.text !== '') : [];
+  captions.forEach((caption, i) => {
+    const seen = new Set<string>();
+    for (const entry of Array.isArray(caption?.positions) ? (caption.positions as any[]) : []) {
+      const key = typeof entry?.breakpoint === 'string' ? entry.breakpoint : '';
+      // One entry per breakpoint, of a breakpoint the site has, with a known position
+      if (seen.has(key) || !Object.prototype.hasOwnProperty.call(breakpoints, key) || !CAPTION_POSITIONS.includes(entry?.position)) continue;
+      seen.add(key);
+      const width = breakpoints[key] ?? null;
+      if (width !== null && !Number.isFinite(Number(width))) continue;
+      rules.push({ width, css: `${selector} .lpb-scene__caption[data-caption="${i}"]{${captionPosition(entry.position)}}` });
+    }
   });
   return placementCss(rules);
 }

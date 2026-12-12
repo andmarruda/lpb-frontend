@@ -26,7 +26,8 @@ export function variantsCss(id: string, variants: StyleVariant[], breakpoints: B
 
   for (const variant of variants) {
     const declarations = Object.entries(variant.props ?? {})
-      .filter(([property]) => /^(?:--|-)?[a-z][a-z0-9-]*$/.test(property))
+      // Custom properties (--name, ADR 26: the variables a widget reads) keep their case; other properties are lowercase
+      .filter(([property]) => /^(?:--[A-Za-z_][A-Za-z0-9_-]*|-?[a-z][a-z0-9-]*)$/.test(property))
       .map(([property, value]) => `${property}:${sanitizeValue(cssValue(value))}`)
       .join(';');
     if (declarations === '') continue;

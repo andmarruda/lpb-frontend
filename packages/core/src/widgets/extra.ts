@@ -2,7 +2,7 @@ import { icon } from '../icons.js';
 import { safeUrl } from '../sanitize.js';
 import { cx, h } from '../vnode.js';
 import { accordion, videoEmbedUrl } from './basic.js';
-import { mediaAlt, type WidgetRenderer } from './context.js';
+import { mediaAlt, vw, type WidgetRenderer } from './context.js';
 import { carousel } from './media.js';
 
 /** Like the accordion, but items open independently. */
@@ -24,7 +24,9 @@ export const textPath: WidgetRenderer = (c, ctx) => {
   const id = ctx.uid('path');
   const link = ctx.link(c.link);
   const label = h('textPath', { href: `#${id}`, startOffset: '0' }, c.text);
-  return h('svg', { class: 'lpb-text-path', viewBox: shape.viewBox, role: 'img', 'aria-label': c.text, style: `font-size:${Number(c.font_size ?? 24)}px` },
+  // Without font_size the text takes the wrapper's size (24px by default), so a node's font-size applies (ADR 26)
+  const size = Number(c.font_size);
+  return h('svg', { class: 'lpb-text-path', viewBox: shape.viewBox, role: 'img', 'aria-label': c.text, style: Number.isFinite(size) && size > 0 ? `font-size:${size}px` : undefined },
     h('path', { id, d: shape.d, fill: 'none' }),
     h('text', null, link.href ? h('a', { href: link.href, target: link.target }, label) : label));
 };
@@ -34,6 +36,7 @@ export const videoPlaylist: WidgetRenderer = (c, ctx) => {
   const videos: any[] = (c.videos ?? []).map((video: any) => ({
     ...video,
     src: video.source === 'file' ? ctx.media(video.file)?.url ?? null : videoEmbedUrl(video.source, String(video.url ?? ''), {}),
+    thumbnailMedia: ctx.media(video.thumbnail),
     thumbnail: ctx.media(video.thumbnail)?.url ?? null,
   }));
   const first = videos.find((video) => video.src);
@@ -46,19 +49,20 @@ export const videoPlaylist: WidgetRenderer = (c, ctx) => {
       c.title ? h('p', { class: 'lpb-playlist__title' }, c.title) : null,
       h('ol', null, videos.map((video, i) => h('li', null,
         h('button', { type: 'button', class: 'lpb-playlist__item', 'aria-current': video === first ? 'true' : undefined, disabled: !video.src, 'data-src': video.src ?? undefined, 'data-kind': video.source === 'file' ? 'file' : 'embed', 'data-title': video.title },
-          video.thumbnail ? h('img', { src: video.thumbnail, alt: '', loading: 'lazy' }) : h('span', { class: 'lpb-playlist__number' }, i + 1),
+          video.thumbnail ? ctx.img(video.thumbnailMedia, { alt: '' }, { defaultSizes: '64px', lcp: false }) : h('span', { class: 'lpb-playlist__number' }, i + 1),
           h('span', { class: 'lpb-playlist__label' }, video.title),
           video.duration ? h('span', { class: 'lpb-playlist__duration' }, video.duration) : null))))));
 };
 
 export const mediaCarousel: WidgetRenderer = (c, ctx) =>
-  carousel((c.slides ?? []).map((slide: any) => {
+  carousel((c.slides ?? []).map((slide: any, i: number) => {
     if (slide.type === 'video') {
       const src = slide.video_url ? (videoEmbedUrl(/vimeo/.test(slide.video_url) ? 'vimeo' : 'youtube', String(slide.video_url), {})) : null;
       return h('figure', null, src ? h('div', { class: 'lpb-video', style: 'aspect-ratio:16 / 9' }, h('iframe', { src, title: slide.caption ?? 'Video', loading: 'lazy', allow: 'encrypted-media; picture-in-picture; fullscreen', allowfullscreen: true, frameborder: '0' })) : null, slide.caption ? h('figcaption', null, slide.caption) : null);
     }
     const media = ctx.media(slide.image);
-    return h('figure', null, media?.url ? h('img', { src: media.url, alt: mediaAlt(media), loading: 'lazy' }) : null, slide.caption ? h('figcaption', null, slide.caption) : null);
+    const view = Math.max(1, Math.round(Number(c.per_view ?? 3)) || 3);
+    return h('figure', null, media?.url ? ctx.img(media, { alt: mediaAlt(media) }, { defaultSizes: vw(100 / view), deferred: i >= view }) : null, slide.caption ? h('figcaption', null, slide.caption) : null);
   }), c, ctx, 'lpb-media-carousel', { per_view: 3, autoplay: false, interval: 5000 });
 
 export const progressTracker: WidgetRenderer = (c) =>
@@ -83,7 +87,7 @@ export const authorBox: WidgetRenderer = (c, ctx) => {
   const photo = ctx.media(c.image);
   const link = ctx.link(c.link);
   return h('div', { class: 'lpb-author' },
-    photo?.url ? h('img', { class: 'lpb-author__photo', src: photo.url, alt: c.name ?? '', loading: 'lazy' }) : null,
+    photo?.url ? ctx.img(photo, { class: 'lpb-author__photo', alt: c.name ?? '' }, { defaultSizes: '80px', lcp: false }) : null,
     h('div', { class: 'lpb-author__body' },
       h('p', { class: 'lpb-author__name' }, c.name),
       c.role ? h('p', { class: 'lpb-author__role' }, c.role) : null,

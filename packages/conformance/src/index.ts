@@ -3,13 +3,17 @@
  * these payloads and must produce the same normalised HTML as the core's
  * reference rendering.
  */
-import { renderPage, renderToString, type Block, type Media, type PagePayload, type WidgetInstance } from '@andmarruda/lpb-core';
+import { enhance, renderPage, renderToString, type Block, type Media, type PagePayload, type WidgetInstance } from '@andmarruda/lpb-core';
 import { widgetDefinitions } from './widgets.generated.js';
 
 export { widgetDefinitions };
 
+/** A media record with its size and one responsive variant (ADR 27), so renderers write width, height, srcset and sizes. */
 export function fixtureMedia(id: string | number): Media {
-  return { id, url: `https://cdn.example/media/${id}.jpg`, mime_type: 'image/jpeg', meta: { alt: `Media ${id}` } };
+  return {
+    id, url: `https://cdn.example/media/${id}.jpg`, mime_type: 'image/jpeg',
+    meta: { alt: `Media ${id}`, width: 1600, height: 900, variants: [{ width: 480, url: `https://cdn.example/media/${id}-480.webp`, type: 'image/webp' }] },
+  };
 }
 
 /** Replaces {"$media": id} (and {"$media": id, "part": name}, ADR 18) with resolved media records, as delivery payloads have them. */
@@ -66,6 +70,111 @@ export const pageFixture: PagePayload = payloadOf([
     ],
   },
 ], 'page');
+
+const widget = (n: number, name: string, config: Record<string, unknown>): WidgetInstance =>
+  ({ id: id('F', n), widget: name, schema_version: 1, config: resolveFixtureMedia(config) as Record<string, unknown>, styles: [] });
+
+/**
+ * Payloads of the builder report fixes (ADR 24 to 28 of the Laravel
+ * package): loading priority by position and responsive images, block
+ * anchors, scene camera bounds, cover focus, stage alignment and caption
+ * positions, social icons, linked boxes and the typing headline.
+ */
+export const featureFixtures: Array<{ name: string; payload: PagePayload }> = [
+  {
+    name: 'image priority, sizes and anchors',
+    payload: payloadOf([
+      { id: id('F', 1), type: 'flex', styles: [], widgets: [widget(2, 'nav-menu', { location: 'main' }), widget(3, 'image', { image: { $media: 1 } })], children: [] },
+      {
+        id: id('F', 4), type: 'flex', anchor: 'inicio', styles: [], children: [],
+        widgets: [
+          widget(5, 'image', { image: { $media: 2 }, sizes: '(max-width: 600px) 90vw, 600px' }),
+          widget(6, 'gallery', { columns: 4, images: [{ image: { $media: 3 } }, { image: { $media: 4 } }] }),
+          widget(7, 'image-carousel', { per_view: 2, slides: [{ image: { $media: 5 } }, { image: { $media: 6 } }, { image: { $media: 7 } }] }),
+        ],
+      },
+      {
+        id: id('F', 8), type: 'grid', anchor: 'contato', styles: [{ breakpoint: null, state: null, props: { 'grid-template-columns': 'repeat(3, 1fr)' } }], children: [],
+        widgets: [widget(9, 'image', { image: { $media: 8 } }), widget(10, 'image', { image: { $media: 9 }, priority: 'high' }), widget(11, 'image-box', { image: { $media: 10 }, title: 'Card', link: { url: '/card' }, priority: 'low' })],
+      },
+    ], 'images'),
+  },
+  {
+    name: 'scene authoring',
+    payload: payloadOf([{
+      id: id('F', 20), type: 'flex', styles: [], children: [],
+      widgets: [
+        widget(21, 'scene', {
+          stage_align: 'bottom', camera: [{ at: 0, x: 0, zoom: 1 }, { at: 1, x: 60, y: -60, zoom: 2 }],
+          captions: [{ text: '<p>Hello</p>', position: 'bottom', positions: [{ breakpoint: 'mobile', position: 'top' }] }],
+          layers: [{ media: { $media: 1 }, depth: 1, placements: [{ fit: 'cover', focus_x: 30 }, { breakpoint: 'mobile', fit: 'cover', focus_x: 70, focus_y: 20 }] }, { media: { $media: 2 }, placements: [{ width: '40%' }] }],
+        }),
+        widget(22, 'scene', { camera_bounds: 'free', stage_align: 'center', camera: [{ at: 1, x: 60, zoom: 1.5 }], layers: [{ media: { $media: 3 } }] }),
+        widget(23, 'scrollytelling', { steps: [{ image: { $media: 4 }, text: '<p>One</p>', placements: [{ fit: 'cover', focus_y: 10 }] }, { image: { $media: 5 }, text: '<p>Two</p>' }] }),
+      ],
+    }], 'scene'),
+  },
+  {
+    name: 'widget fixes',
+    payload: payloadOf([{
+      id: id('F', 30), type: 'flex', styles: [], children: [],
+      widgets: [
+        widget(31, 'social-icons', { size: 28, items: ['facebook', 'x', 'instagram', 'linkedin', 'youtube', 'tiktok', 'github', 'whatsapp', 'telegram', 'pinterest', 'reddit', 'email', 'unknown'].map((network) => ({ network, url: 'https://example.com/' + network })) }),
+        widget(32, 'icon-box', { icon: 'rocket', title: 'Linked', link: { url: '/linked' }, description: '<p>More <a href="/inner">inside</a></p>' }),
+        widget(33, 'animated-headline', { before: 'We build', rotating: ['sites', 'online stores'], animation: 'typing', tag: 'h1' }),
+        widget(34, 'heading', { text: 'Title', tag: 'h3' }),
+        widget(35, 'text-path', { text: 'Around' }),
+        widget(36, 'price-table', { heading: 'Pro', price: '12x R$ 99', offer_price: 1188, offer_currency: 'BRL' }),
+      ],
+    }], 'widgets'),
+  },
+];
+
+/** A page for `#lpb-only` (ADR 24): the node shown alone, and the ids of the top-level blocks that must stay visible. */
+export const onlyFixture = {
+  payload: payloadOf([
+    { id: id('O', 1), type: 'flex', styles: [], children: [], widgets: [widget(40, 'heading', { text: 'Header' })] },
+    { id: id('O', 2), type: 'flex', styles: [], children: [], widgets: [widget(41, 'heading', { text: 'Shown' }), widget(42, 'image', { image: { $media: 1 } })] },
+    { id: id('O', 3), type: 'flex', styles: [], children: [], widgets: [widget(43, 'heading', { text: 'Footer' })] },
+  ], 'only'),
+  /** The node to show: the second block's heading, so its whole block stays */
+  node: id('F', 41),
+  visible: [id('O', 2)],
+};
+
+/**
+ * Top-level blocks a page shows after `#lpb-only` was applied: their
+ * `data-lpb-block` ids, in order. Needs a DOM.
+ */
+export function visibleBlocks(root: ParentNode): string[] {
+  return Array.from(root.querySelectorAll<HTMLElement>('.lpb-page > .lpb-block'))
+    .filter((block) => block.style.display !== 'none')
+    .map((block) => block.dataset.lpbBlock ?? '');
+}
+
+/**
+ * Reference HTML of a payload enhanced with the core's behaviours (for
+ * example under `#lpb-only`): what every renderer's page must look like
+ * once mounted. Needs a DOM; the caller sets the URL hash first.
+ */
+export function expectedEnhancedHtml(payload: PagePayload): string {
+  // The preview signals on <html> are put back, so the renderer under test sets them again
+  const root = document.documentElement;
+  const signals = ['data-lpb-ready', 'data-lpb-only-height', 'data-lpb-only-missing'].map((name) => [name, root.getAttribute(name)] as const);
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  host.innerHTML = expectedHtml(payload);
+  const page = host.querySelector('.lpb-page');
+  const cleanup = enhance(page);
+  const html = normalizeHtml(page!.outerHTML);
+  cleanup();
+  host.remove();
+  for (const [name, value] of signals) {
+    if (value === null) root.removeAttribute(name);
+    else root.setAttribute(name, value);
+  }
+  return html;
+}
 
 /** Reference HTML of a payload (renderers must match it after normalizeHtml). */
 export function expectedHtml(payload: PagePayload): string {

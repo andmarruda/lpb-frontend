@@ -14,7 +14,7 @@ import type { Breakpoints } from '../types.js';
 import { cx, h } from '../vnode.js';
 import { mediaAlt, type WidgetRenderer } from './context.js';
 import { placementCss, placementRules, type PlacementRule } from './placement.js';
-import { colorValue, dimension, isImage, pick } from './shared.js';
+import { colorValue, isImage, pick } from './shared.js';
 
 export const scrollytelling: WidgetRenderer = (c, ctx) => {
   const steps: any[] = Array.isArray(c.steps) ? c.steps : [];
@@ -43,10 +43,8 @@ export const scrollytelling: WidgetRenderer = (c, ctx) => {
             style: [`--lpb-scrolly-row:${i + 1}`, color && `--lpb-scrolly-step-bg:${color}`].filter(Boolean).join(';'),
           },
             h('figure', { class: 'lpb-scrolly__media' },
-              isImage(media) ? h('img', {
-                src: media.url, alt: mediaAlt(media), width: dimension(media.meta?.['width']), height: dimension(media.meta?.['height']),
-                loading: i === 0 ? undefined : 'lazy', decoding: 'async',
-              }) : null),
+              // Later steps show only as the reader scrolls (ADR 27)
+              isImage(media) ? ctx.img(media, { alt: mediaAlt(media) }, { deferred: i > 0 }) : null),
             ctx.richText(step?.text, 'div', 'lpb-scrolly__text lpb-rich-text') ?? h('div', { class: 'lpb-scrolly__text', 'aria-hidden': 'true' }));
         }))));
 };

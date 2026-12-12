@@ -1,4 +1,4 @@
-import { NETWORK_LABELS, icon } from '../icons.js';
+import { NETWORK_LABELS, icon, networkIcon } from '../icons.js';
 import { safeUrl, sanitizeHtml } from '../sanitize.js';
 import { cx, h, rawHtml, type VNode } from '../vnode.js';
 import { mediaAlt, type WidgetContext, type WidgetRenderer } from './context.js';
@@ -18,7 +18,7 @@ export const text: WidgetRenderer = (c, ctx) => ctx.richText(c.content);
 export const image: WidgetRenderer = (c, ctx) => {
   const media = ctx.media(c.image);
   if (!media?.url) return null;
-  const img = h('img', { src: media.url, alt: mediaAlt(media, c.alt), loading: 'lazy', decoding: 'async' });
+  const img = ctx.img(media, { alt: mediaAlt(media, c.alt) }, { priority: c.priority, sizes: c.sizes });
   const link = ctx.link(c.link);
   return h('figure', { class: 'lpb-image' }, link.href ? h('a', link, img) : img, c.caption ? h('figcaption', null, c.caption) : null);
 };
@@ -140,10 +140,11 @@ export const progressBar: WidgetRenderer = (c) => {
         c.show_percent !== false ? h('span', { class: 'lpb-progress__percent' }, `${percent}%`) : null)));
 };
 
+/** With a link, the title's link stretches over the whole card (ADR 26); it stays the one link in the accessibility tree. */
 function box(kind: string, visual: VNode | null, c: any, ctx: WidgetContext): VNode {
   const link = ctx.link(c.link);
   const title = link.href ? h('a', link, c.title) : c.title;
-  return h('div', { class: cx(`lpb-${kind}`, `lpb-box`, `lpb-box--${c.position ?? 'top'}`) },
+  return h('div', { class: cx(`lpb-${kind}`, `lpb-box`, `lpb-box--${c.position ?? 'top'}`, !!link.href && 'lpb-box--link') },
     visual ? h('div', { class: 'lpb-box__visual' }, visual) : null,
     h('div', { class: 'lpb-box__content' }, h('h3', { class: 'lpb-box__title' }, title), ctx.richText(c.description, 'div', 'lpb-box__description')));
 }
@@ -152,7 +153,7 @@ export const iconBox: WidgetRenderer = (c, ctx) => box('icon-box', icon(c.icon),
 
 export const imageBox: WidgetRenderer = (c, ctx) => {
   const media = ctx.media(c.image);
-  return box('image-box', media?.url ? h('img', { src: media.url, alt: mediaAlt(media), loading: 'lazy' }) : null, c, ctx);
+  return box('image-box', media?.url ? ctx.img(media, { alt: mediaAlt(media) }, { priority: c.priority, sizes: c.sizes }) : null, c, ctx);
 };
 
 export const iconList: WidgetRenderer = (c, ctx) =>
@@ -169,7 +170,7 @@ export const testimonial: WidgetRenderer = (c, ctx) => {
     ctx.richText(c.content, 'blockquote', 'lpb-testimonial__content'),
     c.rating !== undefined ? stars(Number(c.rating), 5) : null,
     h('figcaption', { class: 'lpb-testimonial__author' },
-      photo?.url ? h('img', { src: photo.url, alt: c.name ?? '', class: 'lpb-testimonial__photo', loading: 'lazy' }) : null,
+      photo?.url ? ctx.img(photo, { alt: c.name ?? '', class: 'lpb-testimonial__photo' }, { priority: c.priority, sizes: c.sizes, defaultSizes: '48px', lcp: false }) : null,
       h('span', null, c.name ? h('strong', null, c.name) : null, c.role ? h('span', { class: 'lpb-testimonial__role' }, c.role) : null)));
 };
 
@@ -189,13 +190,21 @@ export const accordion: WidgetRenderer = (c, ctx) =>
       h('summary', { class: 'lpb-accordion__title' }, item.title, icon('chevron-down')),
       ctx.richText(item.content, 'div', 'lpb-accordion__content lpb-rich-text'))));
 
-export const socialIcons: WidgetRenderer = (c) =>
-  h('ul', { class: cx('lpb-social', `lpb-social--${c.shape ?? 'rounded'}`), style: `--lpb-social-size:${Number(c.size ?? 32)}px` },
+/**
+ * One icon per network from the built-in set (ADR 26), a generic link icon
+ * for any other; `size` is the icon size and each link is a target of at
+ * least 44 px. The network's name is the link's accessible name.
+ */
+export const socialIcons: WidgetRenderer = (c) => {
+  const size = Math.max(12, Math.min(120, Math.round(Number(c.size ?? 24)) || 24));
+  return h('ul', { class: cx('lpb-social', `lpb-social--${c.shape ?? 'rounded'}`), style: `--lpb-social-size:${size}px` },
     (c.items ?? []).map((item: any) => {
-      const href = item.network === 'email' && !String(item.url).startsWith('mailto:') ? `mailto:${item.url}` : safeUrl(item.url);
-      const label = NETWORK_LABELS[item.network] ?? item.network;
-      return h('li', null, h('a', { href, target: item.network === 'email' ? undefined : '_blank', rel: 'noopener noreferrer', class: `lpb-social__link lpb-social--${item.network}`, 'aria-label': label, title: label }, label.slice(0, 2)));
+      const network = String(item?.network ?? '').replace(/[^a-z0-9-]/gi, '');
+      const href = network === 'email' && !String(item.url).startsWith('mailto:') ? `mailto:${item.url}` : safeUrl(item.url);
+      const label = NETWORK_LABELS[network] ?? (network || 'Link');
+      return h('li', null, h('a', { href, target: network === 'email' ? undefined : '_blank', rel: 'noopener noreferrer', class: `lpb-social__link lpb-social--${network}`, 'aria-label': label, title: label }, icon(networkIcon(network))));
     }));
+};
 
 export const anchor: WidgetRenderer = (c) => h('span', { id: c.id, class: 'lpb-anchor', 'aria-hidden': 'true' });
 

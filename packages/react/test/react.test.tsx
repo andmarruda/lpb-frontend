@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
+import { expectedHtml, normalizeHtml, pageFixture, expectedEnhancedHtml, featureFixtures, onlyFixture, visibleBlocks, widgetFixtures } from '@andmarruda/lpb-conformance';
 import { LpbLive, LpbPage, styleObject } from '../src/index.js';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -22,7 +22,7 @@ afterEach(() => { cleanups.splice(0).forEach((c) => c()); document.body.innerHTM
 const pageHtml = (container: HTMLElement) => normalizeHtml(container.querySelector('.lpb-page')!.outerHTML);
 
 describe('@andmarruda/lpb-react conformance', () => {
-  it.each(widgetFixtures.map((f) => [f.name, f.payload] as const))('%s matches the reference HTML', (_, payload) => {
+  it.each([...widgetFixtures, ...featureFixtures].map((f) => [f.name, f.payload] as const))('%s matches the reference HTML', (_, payload) => {
     expect(pageHtml(mount(<LpbPage payload={payload} static />))).toBe(normalizeHtml(expectedHtml(payload)));
   });
 
@@ -30,6 +30,19 @@ describe('@andmarruda/lpb-react conformance', () => {
     const container = mount(<LpbPage payload={pageFixture} static />);
     expect(pageHtml(container)).toBe(normalizeHtml(expectedHtml(pageFixture)));
     expect(container.querySelector('style')!.textContent).toContain('@media (max-width:767px)');
+  });
+
+  it('shows one node alone under #lpb-only, as the core does (ADR 24)', () => {
+    vi.stubGlobal('location', { hash: `#lpb-only=${onlyFixture.node}` });
+    try {
+      const expected = expectedEnhancedHtml(onlyFixture.payload);
+      const container = mount(<LpbPage payload={onlyFixture.payload} />);
+      expect(visibleBlocks(container)).toEqual(onlyFixture.visible);
+      expect(pageHtml(container)).toBe(expected);
+    } finally {
+      vi.unstubAllGlobals();
+      document.documentElement.removeAttribute('data-lpb-ready');
+    }
   });
 
   it('renders on the server', () => {

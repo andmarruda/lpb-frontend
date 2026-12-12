@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { isPrerendered, prerender, renderPage, renderToString, treeCss } from '@andmarruda/lpb-core';
-import { expectedHtml, hiddenContentFixtures, markupText, missingTexts, normalizeHtml, pageFixture, widgetFixtures } from '../src/index.js';
+import { expectedEnhancedHtml, expectedHtml, featureFixtures, hiddenContentFixtures, markupText, missingTexts, normalizeHtml, onlyFixture, pageFixture, visibleBlocks, widgetFixtures } from '../src/index.js';
 
 describe('conformance fixtures', () => {
   it('covers every built-in widget', () => {
@@ -67,5 +67,40 @@ describe('prerendered markup (ADR 23)', () => {
     element.innerHTML = renderToString(renderPage(pageFixture));
     expect(isPrerendered(element)).toBe(true);
     expect(isPrerendered(null)).toBe(false);
+  });
+});
+
+describe('builder report fixtures (ADR 24 to 28)', () => {
+  it.each(featureFixtures.map((f) => [f.name, f.payload] as const))('%s: prerender is the reference page with its styles', (_, payload) => {
+    const css = treeCss(payload.blocks);
+    expect(prerender(payload)).toBe((css ? `<style data-lpb-styles="">${css}</style>` : '') + expectedHtml(payload));
+    expect(normalizeHtml(normalizeHtml(expectedHtml(payload)))).toBe(normalizeHtml(expectedHtml(payload)));
+  });
+
+  it('cover the new attributes', () => {
+    const [images, scene, widgets] = featureFixtures.map((f) => prerender(f.payload));
+    expect(images).toContain('id="inicio"');
+    expect(images).toContain('fetchpriority="high"');
+    expect(images).toContain('srcset="https://cdn.example/media/1-480.webp 480w, https://cdn.example/media/1.jpg 1600w"');
+    expect(images).toContain('sizes="(max-width: 767px) 50vw, 25vw"');
+    expect(scene).toContain('lpb-scene--align-bottom');
+    expect(scene).toContain('data-camera-bounds="free"');
+    expect(scene).toContain('--lpb-scene-pos:70% 20%');
+    expect(scene).toContain('.lpb-scene__caption[data-caption="0"]{left:50%');
+    expect(widgets).toContain('lpb-box--link');
+    expect(widgets.match(/class="lpb-social__link[^>]*><svg/g)).toHaveLength(13);
+  });
+
+  it('shows one node alone under #lpb-only', () => {
+    vi.stubGlobal('location', { hash: `#lpb-only=${onlyFixture.node}` });
+    try {
+      const html = expectedEnhancedHtml(onlyFixture.payload);
+      const host = document.createElement('div');
+      host.innerHTML = html;
+      expect(visibleBlocks(host)).toEqual(onlyFixture.visible);
+    } finally {
+      vi.unstubAllGlobals();
+      document.documentElement.removeAttribute('data-lpb-ready');
+    }
   });
 });

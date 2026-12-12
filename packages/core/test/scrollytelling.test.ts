@@ -21,7 +21,7 @@ describe('scrollytelling widget', () => {
     expect(html).toContain('class="lpb-scrolly lpb-scrolly--vertical lpb-scrolly--side lpb-scrolly--text-start lpb-scrolly--fade" data-lpb="scrolly" data-direction="vertical" style="--lpb-scrolly-steps:3;--lpb-scrolly-duration:250ms;--lpb-scrolly-bg:#0f172a"');
     expect(html.match(/class="lpb-scrolly__step/g)).toHaveLength(3);
     expect(html).toContain('<div class="lpb-scrolly__step is-active" data-step="0" style="--lpb-scrolly-row:1">');
-    expect(html).toContain('<img src="https://cdn.example/1.jpg" alt="Image 1" decoding="async">');
+    expect(html).toContain('<img src="https://cdn.example/1.jpg" alt="Image 1" loading="lazy" decoding="async">');
     expect(html).toContain('<img src="https://cdn.example/2.jpg" alt="Image 2" loading="lazy" decoding="async">');
     expect(html).toContain('<div class="lpb-scrolly__text lpb-rich-text"><p>Step 1</p></div>');
     expect(html).not.toContain('lpb-scrolly__progress');
@@ -76,15 +76,15 @@ describe('scrollytelling placement css', () => {
     }, { desktop: null, tablet: 1024, mobile: 767 });
 
     expect(css).toBe(
-      '.x .lpb-scrolly__step[data-step="0"]{--lpb-scrolly-ax:0%;--lpb-scrolly-ay:0%;--lpb-scrolly-ox:10px;--lpb-scrolly-oy:-5%;--lpb-scrolly-w:50%;--lpb-scrolly-h:auto;--lpb-scrolly-fit:contain}'
-      + '@media (max-width:1024px){.x .lpb-scrolly__step[data-step="1"]{--lpb-scrolly-ax:100%;--lpb-scrolly-ay:50%;--lpb-scrolly-ox:0px;--lpb-scrolly-oy:0px;--lpb-scrolly-w:100%;--lpb-scrolly-h:100%;--lpb-scrolly-fit:cover}}'
-      + '@media (max-width:767px){.x .lpb-scrolly__step[data-step="0"]{--lpb-scrolly-ax:50%;--lpb-scrolly-ay:100%;--lpb-scrolly-ox:0px;--lpb-scrolly-oy:0px;--lpb-scrolly-w:100%;--lpb-scrolly-h:auto;--lpb-scrolly-fit:contain}}',
+      '.x .lpb-scrolly__step[data-step="0"]{--lpb-scrolly-ax:0%;--lpb-scrolly-ay:0%;--lpb-scrolly-ox:10px;--lpb-scrolly-oy:-5%;--lpb-scrolly-w:50%;--lpb-scrolly-h:auto;--lpb-scrolly-fit:contain;--lpb-scrolly-pos:0% 0%}'
+      + '@media (max-width:1024px){.x .lpb-scrolly__step[data-step="1"]{--lpb-scrolly-ax:100%;--lpb-scrolly-ay:50%;--lpb-scrolly-ox:0px;--lpb-scrolly-oy:0px;--lpb-scrolly-w:100%;--lpb-scrolly-h:100%;--lpb-scrolly-fit:cover;--lpb-scrolly-pos:100% 50%}}'
+      + '@media (max-width:767px){.x .lpb-scrolly__step[data-step="0"]{--lpb-scrolly-ax:50%;--lpb-scrolly-ay:100%;--lpb-scrolly-ox:0px;--lpb-scrolly-oy:0px;--lpb-scrolly-w:100%;--lpb-scrolly-h:auto;--lpb-scrolly-fit:contain;--lpb-scrolly-pos:50% 100%}}',
     );
   });
 
   it('drops unknown breakpoints and falls back on invalid lengths', () => {
     const css = scrollytellingCss('.x', { steps: [{ placements: [{ breakpoint: 'watch' }, { breakpoint: 'desktop', anchor: 'nowhere', width: 'calc(1px);}', offset_x: '1em' }] }] }, { desktop: null, mobile: 767 });
-    expect(css).toBe('.x .lpb-scrolly__step[data-step="0"]{--lpb-scrolly-ax:50%;--lpb-scrolly-ay:50%;--lpb-scrolly-ox:0px;--lpb-scrolly-oy:0px;--lpb-scrolly-w:80%;--lpb-scrolly-h:auto;--lpb-scrolly-fit:contain}');
+    expect(css).toBe('.x .lpb-scrolly__step[data-step="0"]{--lpb-scrolly-ax:50%;--lpb-scrolly-ay:50%;--lpb-scrolly-ox:0px;--lpb-scrolly-oy:0px;--lpb-scrolly-w:80%;--lpb-scrolly-h:auto;--lpb-scrolly-fit:contain;--lpb-scrolly-pos:50% 50%}');
     expect(scrollytellingCss('.x', undefined, {})).toBe('');
   });
 

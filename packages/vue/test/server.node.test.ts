@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
+import { featureFixtures, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
 import { prerender } from '../src/server.js';
 
 describe('@andmarruda/lpb-vue/server without a DOM', () => {
@@ -11,6 +11,7 @@ describe('@andmarruda/lpb-vue/server without a DOM', () => {
       expect(html).toContain('<div class="lpb-page">');
       expect(html).toContain(`data-lpb-widget="${fixture.name}"`);
     }
+    for (const fixture of featureFixtures) expect(await prerender(fixture.payload)).toContain('<div class="lpb-page">');
     expect(await prerender(pageFixture)).toContain('@media (max-width:767px)');
   });
 });

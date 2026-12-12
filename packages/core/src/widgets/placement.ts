@@ -25,9 +25,17 @@ export interface PlacementRule {
   css: string;
 }
 
+/** A focus coordinate from 0 to 100 (ADR 25), or undefined when unset or invalid. */
+function focus(value: unknown): number | undefined {
+  const number = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+  return Number.isFinite(number) ? Math.round(Math.min(100, Math.max(0, number)) * 100) / 100 : undefined;
+}
+
 /**
  * Rules of one element's placements: `--{prefix}-ax`, `-ay`, `-ox`, `-oy`,
- * `-w`, `-h` and `-fit` on `selector`.
+ * `-w`, `-h`, `-fit` and `-pos` on `selector`. `-pos` is the image's
+ * object-position: with `cover`, `focus_x`/`focus_y` (ADR 25) when set,
+ * the anchor otherwise.
  */
 export function placementRules(selector: string, placements: unknown, breakpoints: Breakpoints, prefix: string): PlacementRule[] {
   const rules: PlacementRule[] = [];
@@ -41,9 +49,12 @@ export function placementRules(selector: string, placements: unknown, breakpoint
 
     const [x, y] = ANCHORS[placement?.anchor] ?? ANCHORS.center;
     const cover = placement?.fit === 'cover';
+    const fx = cover ? focus(placement?.focus_x) : undefined;
+    const fy = cover ? focus(placement?.focus_y) : undefined;
+    const pos = `${fx === undefined ? x : `${fx}%`} ${fy === undefined ? y : `${fy}%`}`;
     const props = cover
-      ? { ax: x, ay: y, ox: '0px', oy: '0px', w: '100%', h: '100%', fit: 'cover' }
-      : { ax: x, ay: y, ox: length(placement?.offset_x, '0px'), oy: length(placement?.offset_y, '0px'), w: length(placement?.width, '80%'), h: 'auto', fit: 'contain' };
+      ? { ax: x, ay: y, ox: '0px', oy: '0px', w: '100%', h: '100%', fit: 'cover', pos }
+      : { ax: x, ay: y, ox: length(placement?.offset_x, '0px'), oy: length(placement?.offset_y, '0px'), w: length(placement?.width, '80%'), h: 'auto', fit: 'contain', pos };
     const declarations = Object.entries(props).map(([name, value]) => `--${prefix}-${name}:${value}`).join(';');
     rules.push({ width, css: `${selector}{${declarations}}` });
   }

@@ -1,7 +1,7 @@
 import { Component, Input, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
+import { expectedHtml, normalizeHtml, pageFixture, expectedEnhancedHtml, featureFixtures, onlyFixture, visibleBlocks, widgetFixtures } from '@andmarruda/lpb-conformance';
 import { LpbLiveComponent, LpbPageComponent, prerender } from '../src/index';
 import { prerender as corePrerender } from '@andmarruda/lpb-core';
 
@@ -25,8 +25,21 @@ afterEach(() => { TestBed.resetTestingModule(); document.body.innerHTML = ''; })
 const pageHtml = (host: HTMLElement) => normalizeHtml(host.querySelector('.lpb-page')!.outerHTML);
 
 describe('@andmarruda/lpb-angular conformance', () => {
-  it.each(widgetFixtures.map((f) => [f.name, f.payload] as const))('%s matches the reference HTML', (_, payload) => {
+  it.each([...widgetFixtures, ...featureFixtures].map((f) => [f.name, f.payload] as const))('%s matches the reference HTML', (_, payload) => {
     expect(pageHtml(render({ payload, static: true }))).toBe(normalizeHtml(expectedHtml(payload)));
+  });
+
+  it('shows one node alone under #lpb-only, as the core does (ADR 24)', () => {
+    vi.stubGlobal('location', { hash: `#lpb-only=${onlyFixture.node}` });
+    try {
+      const expected = expectedEnhancedHtml(onlyFixture.payload);
+      const host = render({ payload: onlyFixture.payload });
+      expect(visibleBlocks(host)).toEqual(onlyFixture.visible);
+      expect(pageHtml(host)).toBe(expected);
+    } finally {
+      vi.unstubAllGlobals();
+      document.documentElement.removeAttribute('data-lpb-ready');
+    }
   });
 
   it('matches the reference page and emits its styles', () => {

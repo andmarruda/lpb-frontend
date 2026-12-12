@@ -1,6 +1,6 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
+import { expectedHtml, normalizeHtml, pageFixture, expectedEnhancedHtml, featureFixtures, onlyFixture, visibleBlocks, widgetFixtures } from '@andmarruda/lpb-conformance';
 import { LpbLive, LpbPage } from '../src/lib/index.js';
 import Custom from './Custom.svelte';
 
@@ -19,7 +19,7 @@ function render(props: Record<string, unknown>): HTMLElement {
 const pageHtml = (container: HTMLElement) => normalizeHtml(container.querySelector('.lpb-page')!.outerHTML);
 
 describe('@andmarruda/lpb-svelte conformance', () => {
-  it.each(widgetFixtures.map((f) => [f.name, f.payload] as const))('%s matches the reference HTML', (_, payload) => {
+  it.each([...widgetFixtures, ...featureFixtures].map((f) => [f.name, f.payload] as const))('%s matches the reference HTML', (_, payload) => {
     expect(pageHtml(render({ payload, static: true }))).toBe(normalizeHtml(expectedHtml(payload)));
   });
 
@@ -27,6 +27,19 @@ describe('@andmarruda/lpb-svelte conformance', () => {
     const container = render({ payload: pageFixture, static: true });
     expect(pageHtml(container)).toBe(normalizeHtml(expectedHtml(pageFixture)));
     expect(container.querySelector('style')!.textContent).toContain('@media (max-width:767px)');
+  });
+
+  it('shows one node alone under #lpb-only, as the core does (ADR 24)', () => {
+    vi.stubGlobal('location', { hash: `#lpb-only=${onlyFixture.node}` });
+    try {
+      const expected = expectedEnhancedHtml(onlyFixture.payload);
+      const container = render({ payload: onlyFixture.payload });
+      expect(visibleBlocks(container)).toEqual(onlyFixture.visible);
+      expect(pageHtml(container)).toBe(expected);
+    } finally {
+      vi.unstubAllGlobals();
+      document.documentElement.removeAttribute('data-lpb-ready');
+    }
   });
 
   it('creates svg icons in the SVG namespace', () => {

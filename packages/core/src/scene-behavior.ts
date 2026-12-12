@@ -109,6 +109,15 @@ export function sceneStill(hash = typeof location !== 'undefined' ? location.has
   return { node: match[1] ? match[1].toLowerCase() : null, progress: sceneProgress(match[2]) };
 }
 
+/**
+ * The node requested alone by the page URL (ADR 24): `#lpb-only=<node id>`.
+ * It combines with lpb-still: `#lpb-only=01JC…&lpb-still=01JD…@0.6`.
+ */
+export function previewOnly(hash = typeof location !== 'undefined' ? location.hash : ''): string | null {
+  const match = /(?:^#|&)lpb-only=([a-z0-9]+)(?:&|$)/i.exec(hash ?? '');
+  return match ? match[1].toLowerCase() : null;
+}
+
 /** The nearest ancestor that scrolls its content, or null for the window. */
 function scrollerOf(element: HTMLElement): HTMLElement | null {
   for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
@@ -126,15 +135,20 @@ function stillScene(element: HTMLElement, progress: number, apply: (at: number) 
 }
 
 export function sceneBehavior(element: HTMLElement): Cleanup {
-  const still = sceneStill();
-  const stillHere = still && (still.node === null || element.closest(`.lpb-n-${still.node}`) !== null);
+  const staticAt = sceneProgress(element.dataset.staticAt, 1);
+  const requested = sceneStill();
+  const only = previewOnly();
+  // A scene shown alone (ADR 24) is a still too: at the requested moment, or at its still frame, unpinned
+  const still = requested && (requested.node === null || element.closest(`.lpb-n-${requested.node}`) !== null)
+    ? requested : only && element.closest(`.lpb-n-${only}`) !== null ? { node: only, progress: staticAt } : null;
+  const stillHere = still !== null;
   if (!stillHere && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return () => {};
 
   const trigger = element.dataset.trigger === 'enter' || element.dataset.trigger === 'loop' ? element.dataset.trigger : 'scroll';
   const duration = Math.max(300, Number(element.dataset.duration) || 4000);
-  const staticAt = sceneProgress(element.dataset.staticAt, 1);
   const stage = element.querySelector<HTMLElement>('.lpb-scene__stage') ?? element;
   const camera = parseList(element.dataset.camera);
+  const bounds = element.dataset.cameraBounds === 'free' ? 'free' : 'stage';
   const layers: Layer[] = Array.from(element.querySelectorAll<HTMLElement>('.lpb-scene__layer')).map((layer) => {
     const frames = Array.from(layer.querySelectorAll<HTMLImageElement>('.lpb-scene__frame'));
     const cam = layer.parentElement?.classList.contains('lpb-scene__cam') ? layer.parentElement : null;
@@ -173,7 +187,7 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
     if (at === current && time === undefined) return;
     const moved = at !== current;
     current = at;
-    const view = camera.length ? sceneCameraState(camera, at) : null;
+    const view = camera.length ? sceneCameraState(camera, at, bounds) : null;
     for (const layer of layers) {
       const state = sceneLoopState(sceneLayerState(layer.keyframes, at), layer.loops, at, time);
       const vars = sceneLayerVars(state);
@@ -197,7 +211,7 @@ export function sceneBehavior(element: HTMLElement): Cleanup {
 
   if (stillHere) {
     // A screenshot of one moment: no pinning, triggers or loops
-    const done = stillScene(element, still!.progress, (at) => apply(at, false));
+    const done = stillScene(element, still.progress, (at) => apply(at, false));
     return () => {
       done();
       current = -1;

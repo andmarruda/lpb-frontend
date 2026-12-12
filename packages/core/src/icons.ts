@@ -52,13 +52,34 @@ const ICONS: Record<string, string> = {
   chat: 'M4 5h16v11H9l-5 4z',
   award: 'M12 3a6 6 0 100 12 6 6 0 000-12zM8.5 14L7 21l5-3 5 3-1.5-7',
   thumb: 'M7 11v9H4v-9zM7 11l4-8a2 2 0 012 2v4h6a2 2 0 012 2.3l-1.3 6.5A2 2 0 0117.7 20H7',
+  // Social networks (ADR 26), simple outlines in the same stroke style
+  facebook: 'M15 3h-2.5A3.5 3.5 0 009 6.5V10H6.5v3.5H9V21h3.5v-7.5H15l.5-3.5h-3V7a1 1 0 011-1H15z',
+  'x-logo': 'M4 4h4.5L20 20h-4.5zM20 4l-6.6 7.3M4 20l6.6-7.3',
+  instagram: 'M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4zM12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM17.5 6.5v.01',
+  linkedin: 'M4 9h3.5v11H4zM5.75 4.5v.01M10.5 20V9H14v1.5a3.5 3.5 0 016.5 2V20H17v-6.5a1.5 1.5 0 00-3 0V20z',
+  youtube: 'M3 8a3 3 0 013-3h12a3 3 0 013 3v8a3 3 0 01-3 3H6a3 3 0 01-3-3zM10 9l5 3-5 3z',
+  tiktok: 'M14 3v11.5a3.5 3.5 0 11-3.5-3.5M14 3c.5 2.5 2.5 4.5 5 4.5',
+  github: 'M9 19c-4 1.2-4-2-5.5-2.5M14.5 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 00-1.3-3.2 4.3 4.3 0 00-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 00-6.2 0C6.1 2.8 5.1 3.1 5.1 3.1a4.3 4.3 0 00-.1 3.2A4.6 4.6 0 003.7 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21',
+  whatsapp: 'M4 20l1.3-3.9A8 8 0 1112 20a8 8 0 01-4.1-1.1zM9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 1a4 4 0 01-2.5-2.5l1-1-1-2z',
+  telegram: 'M21 4L3 11l6 2.5M21 4l-3 16-9-6.5M21 4L9 13.5V19l3-3',
+  pinterest: 'M12 3a9 9 0 00-3.3 17.4M11 13.5c-.7 3-1.2 5.3-2 7.5M8.5 13a4 4 0 01-.5-2.5C8 7.5 10 6 12.5 6S17 7.8 17 10.5 15.5 15 13.5 15c-1.3 0-2.3-.8-2.5-1.5',
+  reddit: 'M12 8c4.4 0 8 2.5 8 5.5S16.4 19 12 19s-8-2.5-8-5.5S7.6 8 12 8zM12 8l1-5 4 1M19 4.5v.01M9 13v.01M15 13v.01M9.5 16c1.5 1 3.5 1 5 0',
 };
 
-/** Two-letter marks for social networks (no brand artwork is bundled). */
+/** Icon of each social network; `x` is named x-logo, as `x` is the close icon. */
+const NETWORK_ICONS: Record<string, string> = { x: 'x-logo', email: 'mail' };
+
+/** Names of social networks, for accessible names. */
 export const NETWORK_LABELS: Record<string, string> = {
   facebook: 'Facebook', x: 'X', instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube', tiktok: 'TikTok',
   github: 'GitHub', whatsapp: 'WhatsApp', telegram: 'Telegram', pinterest: 'Pinterest', reddit: 'Reddit', email: 'E-mail',
 };
+
+/** The icon name of a social network: its own icon, or the generic link icon (ADR 26). */
+export function networkIcon(network: string): string {
+  const name = NETWORK_ICONS[network] ?? network;
+  return Object.prototype.hasOwnProperty.call(ICONS, name) ? name : 'link';
+}
 
 export function registerIcon(name: string, path: string): void {
   ICONS[name] = path;
@@ -71,7 +92,7 @@ export function hasIcon(name: string): boolean {
 /** An icon by name, or the value as text (emoji, glyph). */
 export function icon(name: string | undefined, size?: number): VNode | null {
   if (!name) return null;
-  const path = ICONS[name];
+  const path = Object.prototype.hasOwnProperty.call(ICONS, name) ? ICONS[name] : undefined;
   if (!path) return h('span', { class: 'lpb-icon lpb-icon--text', 'aria-hidden': 'true' }, name);
   return h(
     'svg',

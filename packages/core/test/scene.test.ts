@@ -111,7 +111,7 @@ describe('scene widget', () => {
     });
     expect(html).toContain('<figure class="lpb-scene lpb-scene--scroll" data-lpb="scene" data-trigger="scroll" data-duration="4000" data-static-at="1" style="--lpb-scene-length:200vh;--lpb-scene-bg:#e0f2fe">');
     expect(html).toContain('<div class="lpb-scene__stage" role="img" aria-label="An ambulance arrives">');
-    expect(html).toContain('<div class="lpb-scene__layer lpb-scene__layer--image" data-layer="0" data-type="image" style="--lpb-scene-x:0;--lpb-scene-y:0;--lpb-scene-s:1;--lpb-scene-r:0;--lpb-scene-o:1"><img src="https://cdn.example/1.jpg" alt="Street" decoding="async"></div>');
+    expect(html).toContain('<div class="lpb-scene__layer lpb-scene__layer--image" data-layer="0" data-type="image" style="--lpb-scene-x:0;--lpb-scene-y:0;--lpb-scene-s:1;--lpb-scene-r:0;--lpb-scene-o:1"><img src="https://cdn.example/1.jpg" alt="Street" loading="lazy" decoding="async"></div>');
     // Still frame at static_at = 1: after the last keyframe
     expect(html).toContain('data-keyframes="[{&quot;at&quot;:0,&quot;x&quot;:-60},{&quot;at&quot;:0.6,&quot;x&quot;:40,&quot;easing&quot;:&quot;ease-out&quot;}]" style="--lpb-scene-x:40;--lpb-scene-y:0;--lpb-scene-s:1;--lpb-scene-r:0;--lpb-scene-o:1;z-index:3"');
     expect(html).toContain('<div class="lpb-scene__caption lpb-scene__caption--top" data-caption="0" data-from="0" data-to="0.4" aria-hidden="true">');
@@ -122,8 +122,8 @@ describe('scene widget', () => {
   it('renders frames with the still frame active and later frames lazy', () => {
     const html = render({ static_at: 0, layers: [{ type: 'frames', alt: 'A person', frames: [{ image: image(1) }, { image: image(2) }, { image: image(3) }] }] });
     expect(html).toContain('data-frames="3"');
-    expect(html).toContain('<img src="https://cdn.example/1.jpg" alt="A person" decoding="async" class="lpb-scene__frame is-active" data-frame="0">');
-    expect(html).toContain('<img src="https://cdn.example/2.jpg" alt="A person" decoding="async" class="lpb-scene__frame" data-frame="1" loading="lazy">');
+    expect(html).toContain('<img src="https://cdn.example/1.jpg" alt="A person" class="lpb-scene__frame is-active" data-frame="0" loading="lazy" decoding="async">');
+    expect(html).toContain('<img src="https://cdn.example/2.jpg" alt="A person" class="lpb-scene__frame" data-frame="1" loading="lazy" decoding="async">');
   });
 
   it('renders runtime layers as posters, with their file only when its type matches', () => {
@@ -135,7 +135,7 @@ describe('scene widget', () => {
         { type: 'lottie', media: image('lottie' as any) },
       ],
     });
-    expect(html).toContain('data-type="lottie" style="--lpb-scene-x:0;--lpb-scene-y:0;--lpb-scene-s:1;--lpb-scene-r:0;--lpb-scene-o:1" data-src="https://cdn.example/a.json"><img src="https://cdn.example/5.jpg" alt="Image 5" decoding="async" class="lpb-scene__poster"><div class="lpb-scene__runtime" aria-hidden="true"></div></div>');
+    expect(html).toContain('data-type="lottie" style="--lpb-scene-x:0;--lpb-scene-y:0;--lpb-scene-s:1;--lpb-scene-r:0;--lpb-scene-o:1" data-src="https://cdn.example/a.json"><img src="https://cdn.example/5.jpg" alt="Image 5" class="lpb-scene__poster" loading="lazy" decoding="async"><div class="lpb-scene__runtime" aria-hidden="true"></div></div>');
     expect(html).toContain('data-src="https://cdn.example/m.glb" data-clip="Walk"');
     // An image given as a model: poster only
     expect(html).toContain('data-layer="2" data-type="model" style="--lpb-scene-x:0;--lpb-scene-y:0;--lpb-scene-s:1;--lpb-scene-r:0;--lpb-scene-o:1"><img src="https://cdn.example/8.jpg"');
@@ -167,8 +167,8 @@ describe('scene placement css', () => {
   it('places each layer per breakpoint and is part of the tree css', () => {
     const config = { layers: [{ placements: [{ breakpoint: 'mobile', width: '40%' }, { anchor: 'bottom-left', offset_x: '20%', width: '18%' }] }, {}] };
     expect(sceneCss('.x', config, { desktop: null, mobile: 767 })).toBe(
-      '.x .lpb-scene__layer[data-layer="0"]{--lpb-scene-ax:0%;--lpb-scene-ay:100%;--lpb-scene-ox:20%;--lpb-scene-oy:0px;--lpb-scene-w:18%;--lpb-scene-h:auto;--lpb-scene-fit:contain}'
-      + '@media (max-width:767px){.x .lpb-scene__layer[data-layer="0"]{--lpb-scene-ax:50%;--lpb-scene-ay:50%;--lpb-scene-ox:0px;--lpb-scene-oy:0px;--lpb-scene-w:40%;--lpb-scene-h:auto;--lpb-scene-fit:contain}}',
+      '.x .lpb-scene__layer[data-layer="0"]{--lpb-scene-ax:0%;--lpb-scene-ay:100%;--lpb-scene-ox:20%;--lpb-scene-oy:0px;--lpb-scene-w:18%;--lpb-scene-h:auto;--lpb-scene-fit:contain;--lpb-scene-pos:0% 100%}'
+      + '@media (max-width:767px){.x .lpb-scene__layer[data-layer="0"]{--lpb-scene-ax:50%;--lpb-scene-ay:50%;--lpb-scene-ox:0px;--lpb-scene-oy:0px;--lpb-scene-w:40%;--lpb-scene-h:auto;--lpb-scene-fit:contain;--lpb-scene-pos:50% 50%}}',
     );
     const widget = instance('scene', config);
     expect(treeCss(payload([{ id: 'B1', type: 'flex', styles: [], widgets: [widget], children: [] }]).blocks))

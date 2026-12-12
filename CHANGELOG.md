@@ -6,6 +6,98 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Renders the fixes of the builder report: ADR 24 to 28 of the Laravel
+package.
+
+### Added
+
+#### `@andmarruda/lpb-core`
+- One node alone for screenshots (ADR 24): `#lpb-only=<node id>` in the
+  page URL hides every other top-level block (`display: none`), and fixed
+  or sticky elements of the node's block outside it. A scene in the node
+  shows unpinned at its still frame. It combines with lpb-still
+  (`#lpb-only=…&lpb-still=…@0.6`). `<html>` gets `data-lpb-only-height`
+  (the node's height in CSS pixels) with `data-lpb-ready="1"`, or
+  `data-lpb-only-missing` and `data-lpb-ready="1"` at once for an unknown
+  id. `previewOnly(hash)`.
+- Scenes (ADR 25):
+  - `camera_bounds: "stage" | "free"`. `sceneCameraState(camera, at,
+    bounds = 'stage')` keeps the camera on the stage: at zoom `z` its
+    centre moves at most `50 - 50 / z` % from the middle.
+    `sceneCameraBounds`.
+  - `focus_x` and `focus_y` of placements (0 to 100) become the image's
+    `object-position` with `fit: cover`, per breakpoint, in scenes and
+    scrollytelling (`--lpb-scene-pos`, `--lpb-scrolly-pos`). Without them
+    the anchor sets it, as before.
+  - `stage_align: "top" | "center" | "bottom"`: where a pinned scroll
+    stage shorter than the screen sits (`lpb-scene--align-center`,
+    `lpb-scene--align-bottom`).
+  - Captions take `positions: [{ breakpoint, position }]`, emitted by
+    `treeCss`.
+  - Up to 4 loops per layer.
+- Images (ADR 27):
+  - Loading by position, from the payload only, so server and client
+    markup agree: header blocks (a nav menu, or `position: sticky/fixed`)
+    and the first other block load eagerly, and the first image of that
+    block gets `fetchpriority="high"`. Every other image is
+    `loading="lazy"`, `decoding="async"`. Scene layers are eager on the
+    first screen; later slides and frames stay lazy.
+  - `priority: "auto" | "high" | "low"` and `sizes` settings on image
+    widgets.
+  - `width` and `height` from `meta.width` and `meta.height`.
+  - `srcset` from `meta.variants` and the original, with `sizes` from the
+    layout: gallery and carousel columns, grid columns, scene layer
+    width.
+  - Widgets get `ctx.place` (top-level block index, header, first block,
+    grid columns) and `ctx.img(media, attrs, options)`. `mediaSrcset`,
+    `blockPlaces`, `gridColumns`, `isHeaderBlock`.
+- A block's `anchor` is written as its element's `id` (ADR 28).
+  `blockAnchor`.
+- Social network icons in the built-in icon set (ADR 26). `networkIcon`.
+
+#### `@andmarruda/lpb-conformance`
+- `featureFixtures` for the new attributes, and `onlyFixture`,
+  `visibleBlocks` and `expectedEnhancedHtml` for `#lpb-only`. Fixture
+  media have a size and a variant.
+
+### Changed
+
+#### `@andmarruda/lpb-core`
+- **The camera is clamped by default** (ADR 25). Scenes that panned past
+  the stage now stop at its edge. Set `camera_bounds: "free"` to keep the
+  old behaviour.
+- **Headings and animated headlines use the widget's font size** (ADR 26).
+  The default font and per-tag sizes moved to the wrapper as `:where`
+  rules, and the inner element inherits. A node's `font-family` and
+  `font-size`, with their breakpoint variants, now apply. An animated
+  headline with a node `font-size` was shown at 1.5 to 2 times that size;
+  it now shows at that size. The titles of boxes, calls to action and
+  price tables inherit the wrapper's font too. A text path without
+  `font_size` takes the wrapper's size (24px by default).
+- Links in rich text take the surrounding text colour, underlined;
+  `--lpb-link-color` changes it (ADR 26).
+- Scrollytelling (ADR 26): the `side` layout stacks on phones in every
+  mode. A single-class phone rule lost to the two-class side rules, so
+  the vertical and horizontal modes kept two columns at 390px. The text
+  card reads `--lpb-scrolly-card-bg` and `--lpb-scrolly-card-color`
+  instead of a fixed white.
+- The price table card has its own surface: `--lpb-color-background` and
+  `--lpb-color-text` (ADR 26). `--lpb-color-background` defaults to
+  `#fff`.
+- Animated headline with `typing` (ADR 26): only the active word takes
+  space, and the cursor (`::after`) sits right after it.
+- Social icons (ADR 26) show an SVG icon per network, with a generic
+  link icon for any other, never letters. Each link is at least 44px; the
+  `size` setting is the icon size (24px by default).
+- Icon boxes and image boxes with a `link` get `lpb-box--link`: the
+  title's link covers the card, and links in the description stay above
+  it (ADR 26).
+- Node styles keep the case of custom property names (`--name`), which
+  widgets now declare as the variables they read (ADR 26).
+
+#### `@andmarruda/lpb-react`
+- `fetchpriority` is passed as `fetchPriority`.
+
 ## [0.0.7] — 2026-12-10
 
 Server-rendered body of published pages (ADR 23 of the Laravel package).

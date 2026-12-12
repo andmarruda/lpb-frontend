@@ -1,7 +1,7 @@
 import { flushSync, unmount } from 'svelte';
 import { afterEach, describe, expect, inject, it, vi } from 'vitest';
 import { h, prerender as corePrerender, registerBehavior } from '@andmarruda/lpb-core';
-import { hiddenContentFixtures, missingTexts, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
+import { hiddenContentFixtures, missingTexts, normalizeHtml, pageFixture, featureFixtures, widgetFixtures } from '@andmarruda/lpb-conformance';
 import { mountPage, type LpbPageProps } from '../src/lib/index.js';
 import Custom from './Custom.svelte';
 import { probePayload } from './probe.js';
@@ -38,7 +38,7 @@ function clientHtml(props: LpbPageProps): string {
 }
 
 describe('@andmarruda/lpb-svelte prerender (ADR 23)', () => {
-  it.each(widgetFixtures.map((f) => [f.name, f.payload] as const))('%s: server markup equals the core markup and hydrates as is', (name, payload) => {
+  it.each([...widgetFixtures, ...featureFixtures].map((f) => [f.name, f.payload] as const))('%s: server markup equals the core markup and hydrates as is', (name, payload) => {
     const html = server.widgets[name];
     expect(normalizeHtml(html)).toBe(normalizeHtml(corePrerender(payload)));
 

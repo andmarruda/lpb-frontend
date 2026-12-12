@@ -13,6 +13,7 @@
   --lpb-color-muted: #64748b;
   --lpb-color-border: #e2e8f0;
   --lpb-color-surface: #f8fafc;
+  --lpb-color-background: #fff;
   --lpb-color-info: #0284c7;
   --lpb-color-success: #16a34a;
   --lpb-color-warning: #d97706;
@@ -42,9 +43,21 @@
 .lpb-icon { display: inline-block; vertical-align: -0.125em; flex-shrink: 0; }
 .lpb-rich-text > :first-child { margin-top: 0; }
 .lpb-rich-text > :last-child { margin-bottom: 0; }
+/* Links in rich text take the colour of the text around them, underlined (ADR 26); set --lpb-link-color to change it */
+.lpb-rich-text a, .lpb-rich-text a:visited, .lpb-rich-text a:hover { color: var(--lpb-link-color, currentColor); text-decoration: underline; text-underline-offset: .15em; }
 
 /* Heading, image, divider */
-.lpb-heading { margin: 0; font-family: var(--lpb-font-heading); }
+/* Typography goes on the widget's wrapper, where node styles apply (ADR 26): the defaults have no
+   specificity and the inner element inherits, so a node's font-family and font-size (and their
+   breakpoint variants) always win. The tag stays for meaning and outline only. */
+:where(.lpb-w-heading, .lpb-w-animated-headline, .lpb-w-text-path) { font-family: var(--lpb-font-heading); }
+:where(.lpb-w-heading, .lpb-w-animated-headline):where(:has(> :is(h1, h2, h3, h4, h5, h6))) { font-weight: 700; line-height: 1.2; }
+:where(.lpb-w-heading, .lpb-w-animated-headline):where(:has(> h1)) { font-size: 2em; }
+:where(.lpb-w-heading, .lpb-w-animated-headline):where(:has(> h2)) { font-size: 1.5em; }
+:where(.lpb-w-heading, .lpb-w-animated-headline):where(:has(> h3)) { font-size: 1.17em; }
+:where(.lpb-w-heading, .lpb-w-animated-headline):where(:has(> h5)) { font-size: .83em; }
+:where(.lpb-w-heading, .lpb-w-animated-headline):where(:has(> h6)) { font-size: .67em; }
+.lpb-heading, .lpb-animated-headline { margin: 0; font: inherit; font-size: 1em; }
 .lpb-heading a { color: inherit; text-decoration: none; }
 .lpb-image { margin: 0; }
 .lpb-image figcaption, .lpb-gallery figcaption { color: var(--lpb-color-muted); font-size: .875em; margin-top: .5em; text-align: center; }
@@ -119,6 +132,14 @@
 .lpb-box--left .lpb-image-box .lpb-box__visual, .lpb-box--left .lpb-box__visual { max-width: 40%; }
 .lpb-box__title { margin: 0 0 .35em; }
 .lpb-box__title a { color: inherit; text-decoration: none; }
+/* Titles of cards inherit the wrapper's font; their size and weight are defaults relative to it */
+.lpb-box__title, .lpb-cta__title, .lpb-price-table__heading { font: inherit; }
+:where(.lpb-box__title, .lpb-price-table__heading) { font-size: 1.17em; font-weight: 700; line-height: 1.2; }
+:where(.lpb-cta__title) { font-size: 1.5em; font-weight: 700; line-height: 1.2; }
+/* A linked card: the title's link covers the card; links in the description stay above it (ADR 26) */
+.lpb-box--link { position: relative; }
+.lpb-box--link .lpb-box__title a::after { content: ""; position: absolute; inset: 0; }
+.lpb-box--link .lpb-box__description a { position: relative; z-index: 1; }
 
 /* Icon list */
 .lpb-icon-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5em; }
@@ -158,7 +179,7 @@
 
 /* Social and share */
 .lpb-social, .lpb-share { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5em; }
-.lpb-social__link { display: inline-flex; align-items: center; justify-content: center; width: var(--lpb-social-size); height: var(--lpb-social-size); background: var(--lpb-color-secondary); color: #fff; font-size: calc(var(--lpb-social-size) * .38); font-weight: 700; text-decoration: none; border-radius: var(--lpb-radius); }
+.lpb-social__link { display: inline-flex; align-items: center; justify-content: center; width: max(44px, calc(var(--lpb-social-size, 24px) * 1.75)); height: max(44px, calc(var(--lpb-social-size, 24px) * 1.75)); background: var(--lpb-color-secondary); color: #fff; font-size: var(--lpb-social-size, 24px); text-decoration: none; border-radius: var(--lpb-radius); }
 .lpb-social--circle .lpb-social__link, .lpb-share--circle .lpb-share__link { border-radius: 50%; }
 .lpb-social--square .lpb-social__link, .lpb-share--square .lpb-share__link { border-radius: 0; }
 .lpb-share__link { display: inline-flex; align-items: center; gap: .4em; padding: .5em .9em; background: var(--lpb-color-secondary); color: #fff; text-decoration: none; border-radius: var(--lpb-radius); font-size: .9em; }
@@ -222,7 +243,7 @@
 .lpb-flip-box--flip { overflow: visible; }
 
 /* Pricing */
-.lpb-price-table { position: relative; display: flex; flex-direction: column; border: 1px solid var(--lpb-color-border); border-radius: var(--lpb-radius); overflow: hidden; text-align: center; }
+.lpb-price-table { position: relative; display: flex; flex-direction: column; border: 1px solid var(--lpb-color-border); border-radius: var(--lpb-radius); overflow: hidden; text-align: center; background: var(--lpb-color-background); color: var(--lpb-color-text); }
 .lpb-price-table__header { padding: 1.5em 1em 1em; background: var(--lpb-color-surface); }
 .lpb-price-table__heading { margin: 0; }
 .lpb-price-table__subheading { margin: .25em 0 0; color: var(--lpb-color-muted); }
@@ -251,13 +272,16 @@
 .lpb-countdown__value { font-size: 2em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .lpb-countdown__label { font-size: .75em; text-transform: uppercase; letter-spacing: .05em; }
 .lpb-countdown__expired { text-align: center; font-weight: 600; }
-.lpb-animated-headline { margin: 0; }
 .lpb-animated-headline__words { display: inline-grid; color: var(--lpb-color-primary); }
 .lpb-animated-headline__word { grid-area: 1 / 1; opacity: 0; transition: opacity 400ms ease, transform 400ms ease; }
 .lpb-animated-headline__word.is-active { opacity: 1; }
 .lpb-animated-headline--slide .lpb-animated-headline__word { transform: translateY(.5em); }
 .lpb-animated-headline--slide .lpb-animated-headline__word.is-active { transform: none; }
-.lpb-animated-headline--typing .lpb-animated-headline__word.is-active { border-right: 2px solid currentColor; animation: lpb-typing 2.5s steps(30, end); overflow: hidden; white-space: nowrap; }
+/* Typing (ADR 26): only the active word takes space, so the cursor sits right after its text */
+.lpb-animated-headline--typing .lpb-animated-headline__words { display: inline-block; position: relative; }
+.lpb-animated-headline--typing .lpb-animated-headline__word { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.lpb-animated-headline--typing .lpb-animated-headline__word.is-active { position: relative; animation: lpb-typing 2.5s steps(30, end); }
+.lpb-animated-headline--typing .lpb-animated-headline__word.is-active::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: .05em; vertical-align: -.1em; background: currentColor; }
 @keyframes lpb-typing { from { clip-path: inset(0 100% 0 0); } 40%, to { clip-path: inset(0 0 0 0); } }
 @media (prefers-reduced-motion: reduce) { .lpb-animated-headline__word { transition: none; animation: none !important; } }
 
@@ -309,7 +333,8 @@
 
 /* Toggle, text path */
 .lpb-visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.lpb-text-path { width: 100%; height: auto; overflow: visible; fill: currentColor; }
+:where(.lpb-w-text-path) { font-size: 24px; }
+.lpb-text-path { width: 100%; height: auto; overflow: visible; fill: currentColor; font: inherit; }
 .lpb-text-path a { fill: var(--lpb-color-primary); }
 
 /* Video playlist */
@@ -358,15 +383,21 @@
 .lpb-off-canvas__close { border: 0; background: none; font-size: 1.25em; cursor: pointer; color: inherit; }
 
 /* Scrollytelling (ADR 14). Without data-lpb-mode (no JavaScript yet) the steps are a plain list.
-   Theme with --lpb-scrolly-frame-height, --lpb-scrolly-step-gap, --lpb-scrolly-panel-bg and --lpb-scrolly-panel-width. */
+   Theme with --lpb-scrolly-frame-height, --lpb-scrolly-step-gap, --lpb-scrolly-panel-bg and --lpb-scrolly-panel-width.
+   The text card over the image (overlay, and side on phones) takes --lpb-scrolly-card-bg and --lpb-scrolly-card-color (ADR 26). */
 .lpb-scrolly { position: relative; background-color: var(--lpb-scrolly-current-bg, var(--lpb-scrolly-bg, transparent)); transition: background-color var(--lpb-scrolly-duration, 400ms) ease; }
 .lpb-scrolly--side.lpb-scrolly--text-start { --lpb-scrolly-cols: var(--lpb-scrolly-panel-width, 40%) minmax(0, 1fr); --lpb-scrolly-text-col: 1; --lpb-scrolly-media-col: 2; }
 .lpb-scrolly--side.lpb-scrolly--text-end { --lpb-scrolly-cols: minmax(0, 1fr) var(--lpb-scrolly-panel-width, 40%); --lpb-scrolly-text-col: 2; --lpb-scrolly-media-col: 1; }
-.lpb-scrolly--overlay { --lpb-scrolly-cols: minmax(0, 1fr); --lpb-scrolly-text-col: 1; --lpb-scrolly-media-col: 1; --lpb-scrolly-overlay-bg: rgb(255 255 255 / .88); }
+.lpb-scrolly--overlay { --lpb-scrolly-cols: minmax(0, 1fr); --lpb-scrolly-text-col: 1; --lpb-scrolly-media-col: 1; --lpb-scrolly-card: 1; }
 .lpb-scrolly__step { display: grid; gap: var(--lpb-gap); padding: 2em 1em; background-color: var(--lpb-scrolly-step-bg, transparent); }
 .lpb-scrolly__media { position: relative; margin: 0; }
 .lpb-scrolly__media img { display: block; width: min(100%, var(--lpb-scrolly-w, 80%)); height: auto; margin-inline: auto; }
-.lpb-scrolly__text { position: relative; z-index: 1; padding: 1.5em; border-radius: var(--lpb-radius); background: var(--lpb-scrolly-panel-bg, var(--lpb-scrolly-overlay-bg, transparent)); }
+.lpb-scrolly__text { position: relative; z-index: 1; padding: 1.5em; border-radius: var(--lpb-radius); background: var(--lpb-scrolly-panel-bg, transparent); }
+/* The card's background and text always come as a pair, whatever the section's colours */
+.lpb-scrolly--overlay .lpb-scrolly__text {
+  background: var(--lpb-scrolly-panel-bg, var(--lpb-scrolly-card-bg, color-mix(in srgb, var(--lpb-color-background, #fff) 88%, transparent)));
+  color: var(--lpb-scrolly-card-color, var(--lpb-color-text));
+}
 .lpb-scrolly__progress { position: sticky; top: 0; z-index: 2; height: 0; }
 .lpb-scrolly__bar { position: absolute; left: 0; top: 0; height: 4px; width: calc(var(--lpb-scrolly-progress, 0) * 100%); background: var(--lpb-color-primary); }
 .lpb-scrolly:not([data-lpb-mode]) .lpb-scrolly__progress { display: none; }
@@ -376,7 +407,7 @@
   position: absolute; margin: 0; max-width: none; max-height: 100%;
   left: calc(var(--lpb-scrolly-ax, 50%) + var(--lpb-scrolly-ox, 0px)); top: calc(var(--lpb-scrolly-ay, 50%) + var(--lpb-scrolly-oy, 0px));
   width: var(--lpb-scrolly-w, 80%); height: var(--lpb-scrolly-h, auto);
-  object-fit: var(--lpb-scrolly-fit, contain); object-position: var(--lpb-scrolly-ax, 50%) var(--lpb-scrolly-ay, 50%);
+  object-fit: var(--lpb-scrolly-fit, contain); object-position: var(--lpb-scrolly-pos, var(--lpb-scrolly-ax, 50%) var(--lpb-scrolly-ay, 50%));
   transform: translate(calc(var(--lpb-scrolly-ax, 50%) * -1), calc(var(--lpb-scrolly-ay, 50%) * -1));
 }
 .lpb-scrolly--overlay.lpb-scrolly--text-start .lpb-scrolly__text { justify-self: start; }
@@ -414,8 +445,14 @@
   [data-lpb-mode="horizontal"] .lpb-scrolly__track { animation: lpb-scrolly-x linear both; animation-timeline: --lpb-scrolly; animation-range: contain 0% contain 100%; }
 }
 
+/* Phones stack text over the image in every mode (ADR 26). The selectors match the specificity of the
+   side rules above (two classes): a single-class rule here lost to them, and two columns stayed. */
 @media (max-width: 767px) {
-  .lpb-scrolly--side { --lpb-scrolly-cols: minmax(0, 1fr); --lpb-scrolly-text-col: 1; --lpb-scrolly-media-col: 1; --lpb-scrolly-overlay-bg: rgb(255 255 255 / .88); }
+  .lpb-scrolly--side.lpb-scrolly--text-start, .lpb-scrolly--side.lpb-scrolly--text-end { --lpb-scrolly-cols: minmax(0, 1fr); --lpb-scrolly-text-col: 1; --lpb-scrolly-media-col: 1; }
+  .lpb-scrolly--side[data-lpb-mode] .lpb-scrolly__text {
+    background: var(--lpb-scrolly-panel-bg, var(--lpb-scrolly-card-bg, color-mix(in srgb, var(--lpb-color-background, #fff) 88%, transparent)));
+    color: var(--lpb-scrolly-card-color, var(--lpb-color-text));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .lpb-scrolly, .lpb-scrolly__media { transition: none !important; }
@@ -444,7 +481,7 @@
   transform: translate(calc(var(--lpb-scene-x, 0) * 1cqw), calc(var(--lpb-scene-y, 0) * 1cqh)) translate(calc(var(--lpb-scene-ax, 50%) * -1), calc(var(--lpb-scene-ay, 50%) * -1)) rotate(calc(var(--lpb-scene-r, 0) * 1deg)) skewX(calc(var(--lpb-scene-k, 0) * 1deg)) scale(calc(var(--lpb-scene-s, 1) * var(--lpb-scene-sx, 1)), calc(var(--lpb-scene-s, 1) * var(--lpb-scene-sy, 1)));
 }
 .lpb-scene__layer > * { grid-area: 1 / 1; }
-.lpb-scene__layer > img { display: block; width: 100%; height: var(--lpb-scene-h, auto); max-width: none; object-fit: var(--lpb-scene-fit, contain); object-position: var(--lpb-scene-ax, 50%) var(--lpb-scene-ay, 50%); }
+.lpb-scene__layer > img { display: block; width: 100%; height: var(--lpb-scene-h, auto); max-width: none; object-fit: var(--lpb-scene-fit, contain); object-position: var(--lpb-scene-pos, var(--lpb-scene-ax, 50%) var(--lpb-scene-ay, 50%)); }
 .lpb-scene__frame:not(.is-active) { visibility: hidden; }
 /* A runtime (Lottie, model) draws over its poster, which gives the layer its size */
 .lpb-scene__runtime { position: relative; }
@@ -469,6 +506,9 @@
 /* Scroll: the scene is as tall as its stage plus its scroll length; the stage stays pinned meanwhile */
 .lpb-scene[data-lpb-mode="scroll"] { height: calc(var(--lpb-scene-height, 100vh) + var(--lpb-scene-length, 150vh)); }
 .lpb-scene[data-lpb-mode="scroll"] > .lpb-scene__stage { position: sticky; top: 0; }
+/* A stage shorter than the screen sits at the top (default), centre or bottom of it (stage_align, ADR 25) */
+.lpb-scene--align-center[data-lpb-mode="scroll"] > .lpb-scene__stage { top: max(0px, calc((100vh - var(--lpb-scene-height, 100vh)) / 2)); }
+.lpb-scene--align-bottom[data-lpb-mode="scroll"] > .lpb-scene__stage { top: max(0px, calc(100vh - var(--lpb-scene-height, 100vh))); }
 @media (prefers-reduced-motion: reduce) { .lpb-scene__caption { transition: none; } }
 
 /* Live build mode (ADR 16): <LpbLive>. The player adds the bar, the focus layer and the panel's log. */

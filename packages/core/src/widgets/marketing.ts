@@ -3,10 +3,11 @@ import { cx, h } from '../vnode.js';
 import type { WidgetRenderer } from './context.js';
 
 export const callToAction: WidgetRenderer = (c, ctx) => {
-  const background = ctx.media(c.image)?.url;
+  const image = ctx.media(c.image);
+  const background = image?.url;
   const link = ctx.link(c.link);
   return h('div', { class: cx('lpb-cta', `lpb-cta--${c.layout ?? 'cover'}`), style: background && c.layout !== 'classic' ? `background-image:url("${encodeURI(background)}")` : undefined },
-    background && c.layout === 'classic' ? h('img', { class: 'lpb-cta__image', src: background, alt: '', loading: 'lazy' }) : null,
+    image?.url && c.layout === 'classic' ? ctx.img(image, { class: 'lpb-cta__image', alt: '' }, { priority: c.priority, sizes: c.sizes }) : null,
     h('div', { class: 'lpb-cta__content' },
       h('h2', { class: 'lpb-cta__title' }, c.title),
       ctx.richText(c.description, 'div', 'lpb-cta__description'),
@@ -29,7 +30,7 @@ export const priceList: WidgetRenderer = (c, ctx) =>
     const media = ctx.media(item.image);
     const link = ctx.link(item.link);
     return h('li', { class: 'lpb-price-list__item' },
-      media?.url ? h('img', { class: 'lpb-price-list__image', src: media.url, alt: '', loading: 'lazy' }) : null,
+      media?.url ? ctx.img(media, { class: 'lpb-price-list__image', alt: '' }, { defaultSizes: '64px', lcp: false }) : null,
       h('div', { class: 'lpb-price-list__body' },
         h('div', { class: 'lpb-price-list__header' },
           h('span', { class: 'lpb-price-list__title' }, link.href ? h('a', link, item.title) : item.title),

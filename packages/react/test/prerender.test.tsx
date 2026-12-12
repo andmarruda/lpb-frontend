@@ -2,7 +2,7 @@ import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h, prerender as corePrerender, registerBehavior, type PagePayload } from '@andmarruda/lpb-core';
-import { hiddenContentFixtures, missingTexts, normalizeHtml, pageFixture, payloadOf, widgetFixtures } from '@andmarruda/lpb-conformance';
+import { hiddenContentFixtures, missingTexts, normalizeHtml, pageFixture, payloadOf, featureFixtures, widgetFixtures } from '@andmarruda/lpb-conformance';
 import { mountPage, type LpbPageProps } from '../src/index.js';
 import { prerender } from '../src/server.js';
 
@@ -25,7 +25,7 @@ function hydrate(html: string, props: LpbPageProps) {
 }
 
 describe('@andmarruda/lpb-react prerender (ADR 23)', () => {
-  it.each(widgetFixtures.map((f) => [f.name, f.payload] as const))('%s: server markup equals the core markup and hydrates as is', (_, payload) => {
+  it.each([...widgetFixtures, ...featureFixtures].map((f) => [f.name, f.payload] as const))('%s: server markup equals the core markup and hydrates as is', (_, payload) => {
     const html = prerender(payload, { static: true });
     expect(normalizeHtml(html)).toBe(normalizeHtml(corePrerender(payload)));
 

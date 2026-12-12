@@ -22,11 +22,11 @@ export const builtInWidgets: Record<string, WidgetRenderer> = {
   scrollytelling, scene,
 };
 
-export { createContext, type RenderOptions, type WidgetContext, type WidgetRenderer } from './context.js';
+export { createContext, mediaSrcset, type ImageOptions, type RenderOptions, type WidgetContext, type WidgetPlace, type WidgetRenderer } from './context.js';
 export { videoEmbedUrl, formatNumber } from './basic.js';
 export { scrollytellingCss } from './scrollytelling.js';
 export { colorValue } from './shared.js';
 export {
   sceneCss, sceneLayerState, sceneFrame, sceneEase, isSceneEasing, sceneLoops, sceneLoopState, sceneCycle, scenePlaybackFrame,
-  sceneCameraState, sceneCameraTransform, sceneAspect, type SceneKeyframe, type SceneLayerState, type SceneEasing, type SceneLoop, type SceneCameraState,
+  sceneCameraState, sceneCameraBounds, sceneCameraTransform, sceneAspect, type SceneKeyframe, type SceneLayerState, type SceneEasing, type SceneLoop, type SceneCameraState,
 } from './scene.js';

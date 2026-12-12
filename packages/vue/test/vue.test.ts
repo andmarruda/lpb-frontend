@@ -1,7 +1,7 @@
 import { createApp, createSSRApp, defineComponent, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { expectedHtml, normalizeHtml, pageFixture, widgetFixtures } from '@andmarruda/lpb-conformance';
+import { expectedHtml, normalizeHtml, pageFixture, expectedEnhancedHtml, featureFixtures, onlyFixture, visibleBlocks, widgetFixtures } from '@andmarruda/lpb-conformance';
 import type { PagePayload } from '@andmarruda/lpb-core';
 import { LpbLive, LpbPage } from '../src/index.js';
 
@@ -20,7 +20,7 @@ function mount(props: Record<string, unknown>): HTMLElement {
 const pageHtml = (container: HTMLElement) => normalizeHtml(container.querySelector('.lpb-page')!.outerHTML);
 
 describe('@andmarruda/lpb-vue conformance', () => {
-  it.each(widgetFixtures.map((f) => [f.name, f.payload] as const))('%s matches the reference HTML', (_, payload) => {
+  it.each([...widgetFixtures, ...featureFixtures].map((f) => [f.name, f.payload] as const))('%s matches the reference HTML', (_, payload) => {
     expect(pageHtml(mount({ payload, static: true }))).toBe(normalizeHtml(expectedHtml(payload)));
   });
 
@@ -28,6 +28,20 @@ describe('@andmarruda/lpb-vue conformance', () => {
     const container = mount({ payload: pageFixture, static: true });
     expect(pageHtml(container)).toBe(normalizeHtml(expectedHtml(pageFixture)));
     expect(container.querySelector('style')!.textContent).toContain('@media (max-width:767px)');
+  });
+
+  it('shows one node alone under #lpb-only, as the core does (ADR 24)', async () => {
+    vi.stubGlobal('location', { hash: `#lpb-only=${onlyFixture.node}` });
+    try {
+      const expected = expectedEnhancedHtml(onlyFixture.payload);
+      const container = mount({ payload: onlyFixture.payload });
+      await nextTick();
+      expect(visibleBlocks(container)).toEqual(onlyFixture.visible);
+      expect(pageHtml(container)).toBe(expected);
+    } finally {
+      vi.unstubAllGlobals();
+      document.documentElement.removeAttribute('data-lpb-ready');
+    }
   });
 
   it('renders on the server', async () => {
