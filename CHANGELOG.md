@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.0.8] — 2026-12-12
+
 Renders the fixes of the builder report: ADR 24 to 28 of the Laravel
 package.
 
